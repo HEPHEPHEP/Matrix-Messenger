@@ -2360,9 +2360,9 @@ textarea:disabled {
 
 .composer-input textarea {
   display: block;
-  min-height: 36px !important;
+  min-height: 47px !important;
   max-height: 220px;
-  padding: 7px 6px !important;
+  padding: 12px 6px !important;
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
