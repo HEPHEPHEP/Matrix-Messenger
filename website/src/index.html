@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix Messenger – kostenloser Team-Chat für den eigenen Server | Pliete.IT</title>
+<meta name="description" content="Matrix Messenger ist ein kostenloser Team-Messenger für den eigenen Server: Gruppenchats, Direktnachrichten, Sprachkanäle, Rollen und Anmeldung per Active Directory – auf Basis von Matrix und Synapse, eingerichtet mit Docker.">
+<meta name="theme-color" content="#121419">
+<link rel="canonical" href="https://SITE_DOMAIN/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="Matrix Messenger">
+<meta property="og:title" content="Matrix Messenger – Ihr Team-Chat. Auf Ihrem eigenen Server.">
+<meta property="og:description" content="Kostenloser Team-Messenger mit Gruppenchats, Direktnachrichten, Sprachkanälen und Active-Directory-Anmeldung – selbst gehostet mit Docker, auf Basis des offenen Matrix-Protokolls.">
+<meta property="og:url" content="https://SITE_DOMAIN/">
+<meta property="og:image" content="https://SITE_DOMAIN/assets/img/og-matrix-messenger.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Matrix Messenger: Gruppenchat im dunklen Design">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://SITE_DOMAIN/assets/img/og-matrix-messenger.jpg">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/img/shot-chat-1200.webp" imagesrcset="assets/img/shot-chat-1200.webp 1200w, assets/img/shot-chat-2400.webp 2400w" imagesizes="(max-width: 1220px) 96vw, 1180px">
+<link rel="stylesheet" href="assets/site.css?v=ASSET_VERSION">
+<script src="assets/site.js?v=ASSET_VERSION" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Matrix Messenger",
+      "url": "https://SITE_DOMAIN/",
+      "applicationCategory": "CommunicationApplication",
+      "applicationSubCategory": "Team-Messenger zum Selbsthosten",
+      "operatingSystem": "Server: Linux, Windows oder macOS mit Docker; Oberfläche: aktueller Browser",
+      "description": "Kostenloser Team-Messenger für den eigenen Server: Gruppenchats, Direktnachrichten, Sprachkanäle, Rollen und Anmeldung per Active Directory – auf Basis von Matrix und Synapse.",
+      "inLanguage": "de",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "downloadUrl": "https://github.com/HEPHEPHEP/Matrix-Messenger",
+      "screenshot": "https://SITE_DOMAIN/assets/img/shot-chat-1200.webp",
+      "publisher": { "@id": "https://SITE_DOMAIN/#org" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://SITE_DOMAIN/#org",
+      "name": "Pliete.IT",
+      "url": "https://pliete.it",
+      "email": "kontakt@pliete.it",
+      "address": { "@type": "PostalAddress", "addressLocality": "Rhede", "postalCode": "46414", "addressCountry": "DE" }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="mmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b8aff"/><stop offset="1" stop-color="#3d5ce6"/></linearGradient>
+  <symbol id="mm-mark" viewBox="0 0 512 512"><rect x="16" y="16" width="480" height="480" rx="112" fill="url(#mmg)"/><path d="M136 152h240a40 40 0 0 1 40 40v120a40 40 0 0 1-40 40H252l-72 56v-56h-44a40 40 0 0 1-40-40V192a40 40 0 0 1 40-40z" fill="#fff"/><circle cx="196" cy="252" r="22" fill="#4f6ef7"/><circle cx="256" cy="252" r="22" fill="#4f6ef7"/><circle cx="316" cy="252" r="22" fill="#4f6ef7"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L5 20"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
+  <symbol id="i-dnd" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M13.7 21a2 2 0 0 1-3.4 0M18.6 13A17.9 17.9 0 0 1 18 8M6.3 6.3A5.9 5.9 0 0 0 6 8c0 7-3 9-3 9h14M18 8a6 6 0 0 0-9.3-5M2 2l20 20"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.4M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="15" cy="9" r="4"/><path d="M12.2 11.8L4 20v1h3v-2h2v-2h2l1.2-1.2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.5 8.4C4.3 10 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.1-1M9.9 10a3 3 0 0 0 4.1 4.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 13l2 2 4-4"/></symbol>
+</defs></svg>
+
+<header class="site-header" id="top">
+  <div class="wrap">
+    <a class="brand" href="#main" aria-label="Matrix Messenger – zum Seitenanfang">
+      <svg class="mark" aria-hidden="true"><use href="#mm-mark"/></svg>
+      <span class="word"><span>Matrix Messenger</span><small>Team-Chat für den eigenen Server</small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Hauptnavigation">
+      <a href="#funktionen">Funktionen</a>
+      <a href="#einblick">Einblick</a>
+      <a href="#einrichtung">Einrichtung</a>
+      <a href="#sicherheit">Sicherheit</a>
+      <a href="#faq">FAQ</a>
+      <a href="#pliete-it">Pliete.IT</a>
+      <a class="nav-demo" href="demo/">Live-Demo starten<svg class="ic"><use href="#i-arrow"/></svg></a>
+    </nav>
+    <div class="header-cta">
+      <a class="btn btn-ghost btn-sm hdr-gh" href="https://github.com/HEPHEPHEP/Matrix-Messenger" target="_blank" rel="noopener"><svg class="ic fill"><use href="#i-github"/></svg>GitHub</a>
+      <a class="btn btn-primary btn-sm" href="demo/">Live-Demo</a>
+      <button class="menu-btn" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menü öffnen"><svg class="ic"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-text">
+      <p class="pill"><span class="pulse" aria-hidden="true"></span>Kostenlos · Quellcode auf GitHub · Version 2</p>
+      <h1 id="hero-title">Ihr Team-Chat.<br> <span class="grad-text">Auf Ihrem eigenen Server.</span></h1>
+      <p class="lead">Matrix Messenger bringt Gruppenchats, Direktnachrichten und Sprachkanäle in Ihr Team – ohne fremde Cloud. Er läuft mit Docker auf Ihrem Server, baut auf dem offenen Matrix-Protokoll auf und meldet Ihre Leute auf Wunsch mit ihrem Active-Directory-Konto an.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="demo/">Live-Demo starten <svg class="ic"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/HEPHEPHEP/Matrix-Messenger" target="_blank" rel="noopener"><svg class="ic fill"><use href="#i-github"/></svg> Auf GitHub ansehen</a>
+      </div>
+      <ul class="hero-proof">
+        <li><svg class="ic"><use href="#i-check"/></svg>100&nbsp;% kostenlos, ohne Nutzerlimit</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Ihre Daten bleiben bei Ihnen</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Mit Docker eingerichtet</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Demo ohne Anmeldung</li>
+      </ul>
+    </div>
+    <div class="hero-visual">
+      <div class="frame">
+        <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url"><svg class="ic"><use href="#i-lock"/></svg>mm.pliete.it/demo</span><span class="sp"></span></div>
+        <img class="zoomable" data-zoom="assets/img/shot-chat-2400.webp" src="assets/img/shot-chat-1200.webp" srcset="assets/img/shot-chat-1200.webp 1200w, assets/img/shot-chat-2400.webp 2400w" sizes="(max-width: 1220px) 96vw, 1180px" width="1440" height="900" fetchpriority="high" alt="Matrix Messenger im dunklen Design: Gruppenchat „Praxisteam“ mit Dienstplan-Bild, Reaktionen, einer Erwähnung und der Mitgliederliste mit Anwesenheit">
+      </div>
+      <div class="phone hero-phone"><img src="assets/img/m-chat-400.webp" srcset="assets/img/m-chat-400.webp 400w, assets/img/m-chat-800.webp 800w" sizes="240px" width="390" height="844" alt="Matrix Messenger auf dem Smartphone: Unterhaltung im Raum „Empfang“ mit Antwort und Reaktionen"></div>
+      <div class="chip-float c1" aria-hidden="true"><span class="dot dnd"><svg class="ic"><use href="#i-dnd"/></svg></span><span>Nicht stören<small>Keine Töne, keine Push-Nachrichten</small></span></div>
+      <div class="chip-float c2" aria-hidden="true"><span class="dot voice"><svg class="ic"><use href="#i-volume"/></svg></span><span>Teambesprechung<small>Lea und Tim sind im Sprachkanal</small></span></div>
+      <div class="chip-float c3" aria-hidden="true"><span class="dot at"><svg class="ic"><use href="#i-at"/></svg></span><span>@Max Mustermann<small>Erwähnungen kommen immer an</small></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STANDARDS ============ -->
+<section class="standards" aria-label="Technische Grundlagen">
+  <div class="wrap">
+    <p>Baut auf offenen Standards auf</p>
+    <ul class="std-list">
+      <li class="hl">Matrix</li><li class="hl">Synapse</li><li class="hl">WebRTC</li><li class="hl">Web Push</li>
+      <li>LDAP / Active Directory</li><li>PostgreSQL</li><li>Docker Compose</li><li>Progressive Web App</li><li>Markdown</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ ZAHLEN ============ -->
+<section class="section stats-band" aria-label="Matrix Messenger in Zahlen">
+  <div class="wrap">
+    <div class="stats rv" role="list">
+      <div class="stat" role="listitem"><b>0<span class="unit">€</span></b><span>Lizenzkosten – ohne Nutzerlimit, Abo oder Werbung</span></div>
+      <div class="stat" role="listitem"><b>100<span class="unit">%</span></b><span>Ihrer Nachrichten, Dateien und Konten liegen auf Ihrem eigenen Server</span></div>
+      <div class="stat" role="listitem"><b>3</b><span>Befehle bis zum ersten Chat: setup, docker compose up, create-admin</span></div>
+      <div class="stat" role="listitem"><b>1</b><span>Oberfläche für Browser und Smartphone – auch als App installierbar</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FUNKTIONEN ============ -->
+<section class="section alt" id="funktionen" aria-labelledby="fn-title">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="eyebrow">Funktionen</p>
+      <h2 class="h2" id="fn-title">Alles, was ein Team zum Absprechen braucht.</h2>
+      <p class="lead">Schnell eine Frage in die Runde, eine Datei an die Kollegin, kurz zusammenschalten: Matrix Messenger bündelt die tägliche Abstimmung an einem Ort – übersichtlich, schnell und ohne Ablenkung.</p>
+    </div>
+    <div class="cards">
+      <article class="card rv"><span class="tile"><svg class="ic"><use href="#i-chat"/></svg></span><h3>Gruppen &amp; Direktnachrichten</h3><p>Öffentliche und private Räume, Direktnachrichten und persönliche Notizen. Einladungen annehmen oder ablehnen, offene Räume im Verzeichnis entdecken.</p></article>
+      <article class="card rv d1"><span class="tile"><svg class="ic"><use href="#i-smile"/></svg></span><h3>Antworten, Reaktionen, Erwähnungen</h3><p>Auf Nachrichten antworten, sie bearbeiten, löschen, weiterleiten und mit Emojis reagieren. @Name mit Vervollständigung und Markdown für Fett, Listen und Code.</p></article>
+      <article class="card rv d2"><span class="tile"><svg class="ic"><use href="#i-image"/></svg></span><h3>Bilder &amp; Dateien</h3><p>Per Ziehen und Ablegen hochladen – mit Fortschrittsanzeige, Bildvorschau und Vollbildansicht. Die Dateien liegen auf Ihrem Server.</p></article>
+      <article class="card rv d3"><span class="tile green"><svg class="ic"><use href="#i-volume"/></svg></span><h3>Sprachkanäle</h3><p>Kurz zusammenschalten statt telefonieren: Sprachkanäle direkt im Browser, mit Stummschalten und Anzeige, wer gerade spricht.</p></article>
+      <article class="card rv"><span class="tile red"><svg class="ic"><use href="#i-dnd"/></svg></span><h3>Status &amp; Nicht stören</h3><p>Online, Nicht stören, Abwesend oder Unsichtbar – mit eigener Statusnachricht. Bei „Nicht stören“ bleiben Töne und Push-Nachrichten auf allen Geräten aus.</p></article>
+      <article class="card rv d1"><span class="tile"><svg class="ic"><use href="#i-bell-off"/></svg></span><h3>Räume stummschalten</h3><p>Lebhafte Räume leise stellen: Dann melden sich nur noch Nachrichten, in denen Sie erwähnt werden. Die Einstellung gilt auf allen Geräten.</p></article>
+      <article class="card rv d2"><span class="tile amber"><svg class="ic"><use href="#i-users"/></svg></span><h3>Rollen &amp; Verwaltung</h3><p>Benutzer, Moderatoren und Administratoren. Konten anlegen, Passwörter zurücksetzen und festlegen, wer Räume erstellen darf.</p></article>
+      <article class="card rv d3"><span class="tile"><svg class="ic"><use href="#i-key"/></svg></span><h3>Active Directory</h3><p>Anmeldung mit dem Windows-Konto: Konten entstehen bei der ersten Anmeldung, Administratoren und Moderatoren ergeben sich aus AD-Gruppen.</p></article>
+    </div>
+    <div class="more rv">
+      <h3>Außerdem an Bord</h3>
+      <ul>
+        <li>Lesebestätigungen</li><li>Tipp-Anzeige</li><li>Ungelesen-Zähler</li><li>Markierung „Neue Nachrichten“</li><li>Suche im Raum</li>
+        <li>Eigene Emojis fürs Team</li><li>Push-Benachrichtigungen</li><li>Aufbewahrungsfristen je Raum</li><li>Hell, dunkel oder wie das System</li>
+        <li>Kompakte Darstellung</li><li>Als App installierbar</li><li>Für Smartphones angepasst</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EINBLICK ============ -->
+<section class="section" id="einblick" aria-labelledby="tour-title">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <p class="eyebrow">Einblick</p>
+      <h2 class="h2" id="tour-title">Aufgeräumt. Schnell. Vertraut.</h2>
+      <p class="lead">Alle Bilder zeigen die Live-Demo mit einer erfundenen Arztpraxis – erfundene Personen, echte Oberfläche.</p>
+    </div>
+
+    <div class="split rv">
+      <div>
+        <p class="eyebrow">Status &amp; Benachrichtigungen</p>
+        <h3 class="h3">Erreichbar, wenn es passt.</h3>
+        <p>Jede und jeder sieht auf einen Blick, wer gerade da ist – und wer konzentriert arbeiten möchte. Benachrichtigungen kommen dort an, wo sie hingehören.</p>
+        <ul class="checks">
+          <li><span class="tile red"><svg class="ic"><use href="#i-dnd"/></svg></span><div><h4>Nicht stören</h4><p>Keine Töne, keine Desktop- und keine Push-Benachrichtigungen – auf allen Geräten, bis Sie den Status wieder ändern.</p></div></li>
+          <li><span class="tile"><svg class="ic"><use href="#i-bell-off"/></svg></span><div><h4>Räume stummschalten</h4><p>Ein Klick auf die Glocke stellt einen Raum leise. Neue Nachrichten zeigt dann nur ein Punkt, Erwähnungen melden sich weiterhin.</p></div></li>
+        </ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url"><svg class="ic"><use href="#i-lock"/></svg>Status</span><span class="sp"></span></div>
+        <img class="zoomable" data-zoom="assets/img/shot-status-2200.webp" src="assets/img/shot-status-1100.webp" srcset="assets/img/shot-status-1100.webp 1100w, assets/img/shot-status-2200.webp 2200w" sizes="(max-width: 980px) 96vw, 640px" width="1100" height="688" loading="lazy" alt="Statusmenü mit Online, Nicht stören, Abwesend und Unsichtbar; daneben eine Unterhaltung mit einer Kollegin im Status „Nicht stören“"></div>
+    </div>
+
+    <div class="split rev rv mt-xl">
+      <div>
+        <p class="eyebrow">Sprachkanäle</p>
+        <h3 class="h3">Kurz absprechen, ohne Telefonkonferenz.</h3>
+        <p>Ein Sprachkanal ist wie ein Besprechungsraum mit offener Tür: Wer dazukommen möchte, klickt auf „Beitreten“. Wer drin ist, sieht das ganze Team schon in der Seitenleiste.</p>
+        <ul class="checks">
+          <li><span class="tile green"><svg class="ic"><use href="#i-volume"/></svg></span><div><h4>Direkt im Browser</h4><p>Ohne Zusatzprogramm: Die Teilnehmer verbinden sich per WebRTC direkt miteinander. Für Verbindungen über verschiedene Netze lässt sich ein TURN-Server eintragen.</p></div></li>
+          <li><span class="tile"><svg class="ic"><use href="#i-users"/></svg></span><div><h4>Immer im Blick</h4><p>Wer im Kanal ist, wer stummgeschaltet ist und wer gerade spricht, zeigt die Oberfläche in Echtzeit.</p></div></li>
+          <li><span class="tile amber"><svg class="ic"><use href="#i-monitor"/></svg></span><div><h4>Bildschirm teilen</h4><p>Eine Folie, eine Tabelle oder eine Fehlermeldung zeigen: Ein Klick im Sprachkanal genügt, das Bild geht direkt an die anderen.</p></div></li>
+        </ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url"><svg class="ic"><use href="#i-lock"/></svg>Teambesprechung</span><span class="sp"></span></div>
+        <img class="zoomable" data-zoom="assets/img/shot-voice-2200.webp" src="assets/img/shot-voice-1100.webp" srcset="assets/img/shot-voice-1100.webp 1100w, assets/img/shot-voice-2200.webp 2200w" sizes="(max-width: 980px) 96vw, 640px" width="1100" height="688" loading="lazy" alt="Sprachkanal „Teambesprechung“ mit zwei Teilnehmenden, einer davon stummgeschaltet, und der Schaltfläche „Beitreten“"></div>
+    </div>
+
+    <div class="split rv mt-xl">
+      <div>
+        <p class="eyebrow">Verwaltung</p>
+        <h3 class="h3">Konten und Rollen an einem Ort.</h3>
+        <p>Administratoren legen Konten an, vergeben Rollen und stellen ein, was im Messenger erlaubt ist – ohne Kommandozeile und ohne Matrix-Fachwissen.</p>
+        <ul class="checks">
+          <li><span class="tile"><svg class="ic"><use href="#i-key"/></svg></span><div><h4>Active Directory</h4><p>Server, Dienstkonto und Gruppen für Administratoren und Moderatoren eintragen, Verbindung testen, fertig. Lokale Konten funktionieren daneben weiter.</p></div></li>
+          <li><span class="tile amber"><svg class="ic"><use href="#i-shield"/></svg></span><div><h4>Klare Regeln</h4><p>Wer Räume erstellen darf, wie gelöschte Nachrichten erscheinen und welche Emojis das Team nutzt, legen Sie zentral fest.</p></div></li>
+        </ul>
+      </div>
+      <div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url"><svg class="ic"><use href="#i-lock"/></svg>Verwaltung</span><span class="sp"></span></div>
+        <img class="zoomable" data-zoom="assets/img/shot-admin-2200.webp" src="assets/img/shot-admin-1100.webp" srcset="assets/img/shot-admin-1100.webp 1100w, assets/img/shot-admin-2200.webp 2200w" sizes="(max-width: 980px) 96vw, 640px" width="1100" height="688" loading="lazy" alt="Verwaltung mit der Liste aller Konten, ihren Rollen, der Anmeldeart Active Directory oder lokal und der letzten Anmeldung"></div>
+    </div>
+
+    <div class="split rev rv mt-xl">
+      <div>
+        <p class="eyebrow">Unterwegs</p>
+        <h3 class="h3">Auch auf dem Smartphone zu Hause.</h3>
+        <p>Die Oberfläche passt sich jedem Bildschirm an. Auf dem Smartphone lässt sie sich wie eine App auf den Startbildschirm legen und meldet neue Nachrichten per Push.</p>
+        <ul class="checks">
+          <li><span class="tile"><svg class="ic"><use href="#i-phone"/></svg></span><div><h4>Ohne App-Store</h4><p>Als Progressive Web App installierbar – auf Android, iPhone, Windows und macOS. Updates kommen automatisch mit dem Server.</p></div></li>
+          <li><span class="tile green"><svg class="ic"><use href="#i-chat"/></svg></span><div><h4>Hell oder dunkel</h4><p>Helles und dunkles Design oder automatisch wie das System – dazu eine kompakte Darstellung für viel Überblick.</p></div></li>
+        </ul>
+      </div>
+      <div class="phones" aria-label="Matrix Messenger auf dem Smartphone">
+        <div class="phone"><img src="assets/img/m-list-400.webp" srcset="assets/img/m-list-400.webp 400w, assets/img/m-list-800.webp 800w" sizes="(max-width: 560px) 44vw, 250px" width="390" height="844" loading="lazy" alt="Raumliste auf dem Smartphone mit Einladung, Sprachkanal, Gruppenchats und einem stummgeschalteten Raum"></div>
+        <div class="phone"><img src="assets/img/m-chat-400.webp" srcset="assets/img/m-chat-400.webp 400w, assets/img/m-chat-800.webp 800w" sizes="(max-width: 560px) 44vw, 250px" width="390" height="844" loading="lazy" alt="Unterhaltung auf dem Smartphone mit Antwort, Reaktionen und Lesebestätigungen"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DEMO ============ -->
+<section class="section tint" id="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <div class="demo-band rv">
+      <div>
+        <p class="eyebrow">Live-Demo</p>
+        <h2 class="h2" id="demo-title">Ausprobieren, ohne etwas zu installieren.</h2>
+        <p class="lead">Die Demo läuft vollständig in Ihrem Browser: eine erfundene Arztpraxis mit Kolleginnen und Kollegen, die tippen, antworten und reagieren. Es gibt keine Anmeldung, und nichts wird übertragen.</p>
+        <p class="btn-row"><a class="btn btn-primary btn-lg" href="demo/"><svg class="ic fill"><use href="#i-play"/></svg> Live-Demo starten</a></p>
+      </div>
+      <ul class="try">
+        <li><svg class="ic"><use href="#i-check"/></svg>Nachrichten schreiben, antworten und reagieren</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Bilder und Dateien hochladen</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Status auf „Nicht stören“ setzen</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Einen Raum stummschalten</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Räume anlegen und Mitglieder einladen</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Konten und Rollen verwalten</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Verschlüsselt schreiben und den Schlüssel sichern</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Im Sprachkanal einen geteilten Bildschirm ansehen</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ EINRICHTUNG ============ -->
+<section class="section" id="einrichtung" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <p class="eyebrow">Einrichtung</p>
+      <h2 class="h2" id="how-title">In drei Schritten zum eigenen Messenger.</h2>
+      <p class="lead">Voraussetzung ist ein Server oder eine virtuelle Maschine mit Docker und Docker Compose – unter Linux, Windows oder macOS.</p>
+    </div>
+    <div class="steps rv">
+      <div class="step"><span class="num">01</span><h3>Herunterladen</h3><p>Den Quellcode von GitHub klonen oder als ZIP-Datei herunterladen.</p></div>
+      <div class="step"><span class="num">02</span><h3>Einrichten &amp; starten</h3><p>Servername und Adresse in die <code>.env</code> eintragen. Das Setup-Skript ergänzt zufällige Passwörter und ein Testzertifikat, Docker Compose startet Synapse, PostgreSQL, Backend und Oberfläche.</p></div>
+      <div class="step"><span class="num">03</span><h3>Loslegen</h3><p>Das erste Administratorkonto anlegen. Weitere Konten entstehen in der Verwaltung – oder bei der ersten Anmeldung per Active Directory.</p></div>
+    </div>
+    <div class="term rv" aria-label="Befehle zur Einrichtung">
+      <div class="term-bar"><span><svg class="ic"><use href="#i-terminal"/></svg>Linux / macOS</span><button class="copy" type="button" data-copy="term-code"><svg class="ic"><use href="#i-copy"/></svg><span>Kopieren</span></button></div>
+<pre id="term-code"><code>git clone https://github.com/HEPHEPHEP/Matrix-Messenger.git
+cd Matrix-Messenger
+cp .env.example .env            <span class="c"># darin SERVER_NAME und PUBLIC_URL eintragen</span>
+./setup.sh                      <span class="c"># unter Windows: .\setup.ps1</span>
+docker compose up -d --build
+./create-admin.sh               <span class="c"># unter Windows: .\create-admin.ps1</span></code></pre>
+    </div>
+    <p class="center-cta rv"><a class="btn btn-primary btn-lg" href="https://github.com/HEPHEPHEP/Matrix-Messenger#readme" target="_blank" rel="noopener"><svg class="ic fill"><use href="#i-github"/></svg> Anleitung auf GitHub</a> <a class="btn btn-line btn-lg" href="demo/">Erst die Demo ansehen</a></p>
+  </div>
+</section>
+
+<!-- ============ SICHERHEIT ============ -->
+<section class="section dark" id="sicherheit" aria-labelledby="sec-title">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="eyebrow">Datenschutz &amp; Sicherheit</p>
+      <h2 class="h2" id="sec-title">Ihre Gespräche gehören in Ihr Haus.</h2>
+      <p class="lead">Interne Abstimmung ist vertraulich. Deshalb läuft Matrix Messenger dort, wo Sie es bestimmen – und nicht in der Cloud eines Anbieters, der mitliest oder mitzählt.</p>
+    </div>
+    <div class="sec-grid">
+      <div class="sec-item rv"><h3><span class="tile"><svg class="ic"><use href="#i-server"/></svg></span>Ihr Server, Ihre Daten</h3><p>Nachrichten, Dateien und Konten liegen in Ihrer eigenen Synapse- und PostgreSQL-Instanz – im eigenen Netz oder im Rechenzentrum Ihrer Wahl, im offenen Matrix-Format.</p></div>
+      <div class="sec-item rv d1"><h3><span class="tile"><svg class="ic"><use href="#i-eye-off"/></svg></span>Kein Tracking</h3><p>Keine Analyse-Dienste, keine Werbung, keine externen Schriften. Die Oberfläche lädt ausschließlich Dateien vom eigenen Server.</p></div>
+      <div class="sec-item rv d2"><h3><span class="tile"><svg class="ic"><use href="#i-shield"/></svg></span>Sicher ab Werk</h3><p>HTTPS, eine strenge Content-Security-Policy und Sicherheits-Header sind voreingestellt; wiederholte Anmeldeversuche werden gebremst.</p></div>
+      <div class="sec-item rv"><h3><span class="tile"><svg class="ic"><use href="#i-users"/></svg></span>Rollen &amp; Rechte</h3><p>Wer Räume anlegt, Nachrichten löscht oder Mitglieder verwaltet, regeln Rollen und Raumrechte – zentral oder je Raum.</p></div>
+      <div class="sec-item rv d1"><h3><span class="tile"><svg class="ic"><use href="#i-clock"/></svg></span>Aufbewahrungsfristen</h3><p>Je Raum festlegen, dass Nachrichten nach einer bestimmten Zeit automatisch gelöscht werden – etwa nach 30 Tagen.</p></div>
+      <div class="sec-item rv d2"><h3><span class="tile"><svg class="ic"><use href="#i-lock"/></svg></span>Ende-zu-Ende-verschlüsselt</h3><p>Direktnachrichten und Gruppenchats verschlüsselt der Browser selbst – samt Bildern und Dateien. Auch Ihr Server speichert davon nur Geheimtext.</p></div>
+    </div>
+    <p class="sec-note rv">Gut zu wissen: Zwei Komfortfunktionen nutzen Dienste Dritter. Push-Benachrichtigungen laufen über den Push-Dienst des jeweiligen Browserherstellers, verschlüsselt nach dem Web-Push-Standard; Sprachkanäle ermitteln ihre Verbindung voreingestellt über einen öffentlichen STUN-Server. Beides lässt sich abschalten oder durch eigene Server ersetzen.</p>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <p class="eyebrow">Häufige Fragen</p>
+      <h2 class="h2" id="faq-title">Gut zu wissen.</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Was kostet Matrix Messenger?</summary><div class="a"><p>Nichts. Matrix Messenger ist ein kostenloses Angebot von Pliete.IT – ohne Nutzerlimit, Abo oder Werbung. Den Quellcode finden Sie auf <a href="https://github.com/HEPHEPHEP/Matrix-Messenger" target="_blank" rel="noopener">GitHub</a>. Kosten entstehen nur für Ihren eigenen Server.</p></div></details>
+      <details><summary>Was brauche ich für den Betrieb?</summary><div class="a"><p>Einen Server oder eine virtuelle Maschine mit Docker und Docker Compose. Dazu kommen ein Name, unter dem der Server erreichbar ist, und ein TLS-Zertifikat, zum Beispiel von Let’s Encrypt. Zum Ausprobieren erzeugt das Setup ein selbst signiertes Testzertifikat.</p></div></details>
+      <details><summary>Was sind Matrix und Synapse?</summary><div class="a"><p>Matrix ist ein offenes Protokoll für Chat und Echtzeitkommunikation, Synapse der bekannteste Server dafür. Matrix Messenger nutzt einen eigenen Synapse-Server als Fundament und ergänzt ihn um eine schlanke Oberfläche, die Verwaltung, Rollen, Sprachkanäle und die Anmeldung per Active Directory.</p></div></details>
+      <details><summary>Funktioniert die Anmeldung mit Active Directory?</summary><div class="a"><p>Ja. In der Verwaltung tragen Sie den Server, die Domäne und ein Dienstkonto ein. Benutzer melden sich dann mit ihrem Windows-Konto an; das Messenger-Konto entsteht bei der ersten Anmeldung. Mitglieder festgelegter AD-Gruppen werden automatisch Administratoren oder Moderatoren. Lokale Konten bleiben daneben möglich.</p></div></details>
+      <details><summary>Gibt es eine App für das Smartphone?</summary><div class="a"><p>Die Oberfläche ist für Smartphones angepasst und lässt sich als App auf den Startbildschirm legen (Progressive Web App). Neue Nachrichten kommen per Push – auf dem iPhone, sobald die App auf dem Startbildschirm liegt.</p></div></details>
+      <details><summary>Sind die Nachrichten Ende-zu-Ende-verschlüsselt?</summary><div class="a"><p>Ja. Direktnachrichten sind immer verschlüsselt, neue Gruppenchats ebenfalls; bei Sprachkanälen lässt sich die Verschlüsselung beim Anlegen einschalten. Lesen können nur die Geräte der Mitglieder – Ihr Server speichert nur Geheimtext. Grundlage sind die Verfahren des Matrix-Standards (Olm und Megolm) mit der quelloffenen Krypto-Bibliothek des Matrix-Projekts.</p><p>Damit verschlüsselte Nachrichten auch nach einem Gerätewechsel lesbar bleiben, legt der Messenger auf Wunsch eine verschlüsselte Schlüsselsicherung an; entsperren lässt sie sich nur mit Ihrem Wiederherstellungsschlüssel. Wer einem Raum später beitritt, sieht ältere verschlüsselte Nachrichten nicht.</p></div></details>
+      <details><summary>Wie funktionieren die Sprachkanäle?</summary><div class="a"><p>Über WebRTC: Die Browser der Teilnehmer verbinden sich direkt miteinander, ohne zusätzlichen Konferenzserver; Ton und geteilte Bildschirme sind dabei stets verschlüsselt. In verschlüsselten Sprachkanälen läuft zusätzlich der Verbindungsaufbau Ende-zu-Ende-verschlüsselt, sodass sich auch der Server nicht dazwischenschalten kann. Im selben Netz funktioniert das sofort. Für Verbindungen über verschiedene Netze, etwa aus dem Homeoffice, empfiehlt sich ein TURN-Server, den Sie in der Synapse-Konfiguration eintragen.</p></div></details>
+      <details><summary>Was passiert in der Live-Demo mit meinen Eingaben?</summary><div class="a"><p>Nichts verlässt Ihren Browser. Die Demo bringt einen simulierten Server mit, der nur in Ihrem Browser läuft; Ihre Änderungen speichert er im lokalen Speicher des Browsers. Mit „Demo zurücksetzen“ ist alles wieder wie am Anfang.</p></div></details>
+      <details><summary>Ich nutze noch die erste Version – wie steige ich um?</summary><div class="a"><p>Version 2 übernimmt die vorhandenen Docker-Volumes mit Konten, Räumen und Nachrichten. Welche Einträge in der Synapse-Konfiguration hinzukommen, steht im README auf GitHub im Abschnitt „Umstieg von Version 1“.</p></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PLIETE.IT ============ -->
+<section class="section dark contact-sec" id="pliete-it" aria-labelledby="ct-title">
+  <div class="wrap">
+    <div class="contact">
+      <div class="contact-info rv">
+        <p class="eyebrow">Ein kostenloses Angebot von Pliete.IT</p>
+        <h2 class="h2" id="ct-title">IT-Know-how für Praxis und Klinik.</h2>
+        <p class="lead">Hinter Matrix Messenger steht Henning Pliete (Pliete.IT) aus Rhede in Nordrhein-Westfalen – Systemadministrator mit Schwerpunkt medizinische IT, von der Telematikinfrastruktur über Labor-IT und Bildgebung bis zur Abrechnung.</p>
+        <ul class="contact-list">
+          <li><span class="tile"><svg class="ic"><use href="#i-shield"/></svg></span><div><b>Telematik &amp; eHealth</b><span>KIM, E-Rezept und eAU, eHBA und SMC-B, elektronische Patientenakte</span></div></li>
+          <li><span class="tile"><svg class="ic"><use href="#i-clip"/></svg></span><div><b>Praxisverwaltung &amp; Abrechnung</b><span>Praxisworkflows, Labor- und Geräteanbindung, KV- und Selektivabrechnung</span></div></li>
+          <li><span class="tile"><svg class="ic"><use href="#i-plug"/></svg></span><div><b>Schnittstellen &amp; Standards</b><span>HL7, DICOM, GDT, BDT und ADT – Systemintegration für Praxis, Labor und Klinik</span></div></li>
+          <li><span class="tile"><svg class="ic"><use href="#i-net"/></svg></span><div><b>Infrastruktur &amp; Security</b><span>Firewall, VPN, Zertifikate, Client-Security und Serverbetrieb</span></div></li>
+        </ul>
+        <a class="mail-big" href="mailto:kontakt@pliete.it?subject=Anfrage%20%C3%BCber%20Matrix%20Messenger"><svg class="ic"><use href="#i-mail"/></svg>kontakt@pliete.it</a>
+        <p class="btn-row"><a class="btn btn-primary" href="https://pliete.it" target="_blank" rel="noopener">pliete.it besuchen <svg class="ic"><use href="#i-ext"/></svg></a></p>
+      </div>
+      <div class="projects">
+        <article class="project rv d1">
+          <img src="assets/img/logo-hlx.webp" width="694" height="254" alt="HLX Integrationsserver" loading="lazy">
+          <h3>Schnittstellen ohne Kopfzerbrechen.</h3>
+          <p>Der Integrationsserver <strong>HLX</strong> verbindet KIS, Labor, Radiologie, PACS sowie Praxis- und Medizingeräte über HL7&nbsp;v2, FHIR&nbsp;R4, DICOM, GDT und LDT – mit garantierter Zustellung, Monitoring und Alarmierung. Im eigenen Haus, ohne Cloud.</p>
+          <p class="btn-row"><a class="btn btn-ghost" href="https://hlx.pliete.it" target="_blank" rel="noopener">HLX kennenlernen <svg class="ic"><use href="#i-ext"/></svg></a></p>
+        </article>
+        <article class="project rv d2">
+          <div class="cv-logo" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="cvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#02c5c6"/><stop offset=".55" stop-color="#02c5c6"/><stop offset="1" stop-color="#fcb230"/></linearGradient></defs><path d="M32 4 56 18v28L32 60 8 46V18z" fill="none" stroke="url(#cvg)" stroke-width="5" stroke-linejoin="round"/><rect x="20" y="33" width="6" height="12" rx="1.5" fill="#02c5c6"/><rect x="29" y="25" width="6" height="20" rx="1.5" fill="#5fe0e0"/><rect x="38" y="19" width="6" height="26" rx="1.5" fill="#fcb230"/></svg><span><b>Con</b>Viewer</span></div>
+          <h3>Die KV-Abrechnung, endlich verständlich.</h3>
+          <p><strong>ConViewer</strong> wertet die Abrechnungsdatei (.CON) Ihrer Praxis aus – Fälle, Leistungen mit EBM-Bewertung, Diagnosen und Prüfhinweise. Kostenlos und direkt im Browser, ohne Upload.</p>
+          <p class="btn-row"><a class="btn btn-ghost" href="https://con.pliete.it" target="_blank" rel="noopener">ConViewer ansehen <svg class="ic"><use href="#i-ext"/></svg></a></p>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#main" aria-label="Zum Seitenanfang">
+          <svg class="mark" aria-hidden="true"><use href="#mm-mark"/></svg>
+          <span class="word"><span>Matrix Messenger</span><small>Team-Chat für den eigenen Server</small></span>
+        </a>
+        <p>Kostenloser Team-Messenger zum Selbsthosten – entwickelt von Pliete.IT in Rhede, Nordrhein-Westfalen.</p>
+        <a class="by" href="https://pliete.it" target="_blank" rel="noopener"><img src="assets/img/pliete-it.webp" width="260" height="244" alt="" loading="lazy"><span>Ein Angebot von Pliete.IT</span></a>
+      </div>
+      <div>
+        <h2>Matrix Messenger</h2>
+        <ul><li><a href="demo/">Live-Demo</a></li><li><a href="https://github.com/HEPHEPHEP/Matrix-Messenger" target="_blank" rel="noopener">Quellcode auf GitHub</a></li><li><a href="#funktionen">Funktionen</a></li><li><a href="#einrichtung">Einrichtung</a></li><li><a href="#sicherheit">Datenschutz &amp; Sicherheit</a></li><li><a href="#faq">Häufige Fragen</a></li></ul>
+      </div>
+      <div>
+        <h2>Pliete.IT</h2>
+        <ul><li><a href="https://pliete.it" target="_blank" rel="noopener">pliete.it</a></li><li><a href="https://hlx.pliete.it" target="_blank" rel="noopener">HLX Integrationsserver</a></li><li><a href="https://con.pliete.it" target="_blank" rel="noopener">ConViewer</a></li><li><a href="mailto:kontakt@pliete.it">kontakt@pliete.it</a></li><li><a href="impressum.html">Impressum</a></li><li><a href="datenschutz.html">Datenschutz</a></li></ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <p>© 2026 Pliete.IT – Henning Pliete. Alle Rechte vorbehalten.</p>
+      <p>Matrix ist ein offenes Protokoll der Matrix.org Foundation; Matrix Messenger ist ein unabhängiges Projekt und kein Angebot der Foundation. Alle Screenshots zeigen die Live-Demo mit erfundenen Personen und Daten.</p>
+    </div>
+  </div>
+</footer>
+
+<dialog class="lb" id="lightbox" aria-label="Bildansicht">
+  <button class="close" type="button" aria-label="Schließen" data-close><svg class="ic"><use href="#i-x"/></svg></button>
+  <img alt="">
+</dialog>
+</body>
+</html>

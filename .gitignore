@@ -1,0 +1,29 @@
+# Geheimnisse und erzeugte Konfiguration
+.env
+deploy/target.local
+config/homeserver.yaml
+config/*.signing.key
+nginx/ssl/*.key
+nginx/ssl/*.crt
+nginx/ssl/*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
+backend/data/
+
+# Web-Oberfläche
+node_modules/
+frontend/dist/
+frontend/dist-demo/
+website/dist/
+
+*.log
+.DS_Store
+Thumbs.db
+
+# Lokale Einstellungen von Claude Code (enthalten absolute Pfade)
+.claude/

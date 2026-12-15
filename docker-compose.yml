@@ -1,0 +1,131 @@
+# Matrix Messenger: Synapse + PostgreSQL + Backend (Flask) + nginx mit der Web-Oberfläche
+#
+# Einrichten:  .\setup.ps1   bzw.  ./setup.sh      (erzeugt .env, config/homeserver.yaml und Zertifikate)
+# Starten:     docker compose up -d --build
+# Admin:       .\create-admin.ps1  bzw.  ./create-admin.sh
+# Stoppen:     docker compose down
+
+services:
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: matrix-synapse
+    restart: unless-stopped
+    environment:
+      SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
+      UID: "991"
+      GID: "991"
+    volumes:
+      - synapse_data:/data
+      - ./config/homeserver.yaml:/data/homeserver.yaml:ro
+      - ./config/log.config:/data/log.config:ro
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    networks:
+      - matrix-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8008/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  # Setzt vor jedem Start die Rechte an den Datenverzeichnissen (Synapse: 991, Backend: 10001)
+  synapse-init:
+    image: matrixdotorg/synapse:latest
+    entrypoint: ["/bin/sh", "-c", "chown -R 991:991 /synapse && chmod 750 /synapse && chown -R 10001:10001 /backend"]
+    user: root
+    volumes:
+      - synapse_data:/synapse
+      - backend_data:/backend
+      - emoji_data:/backend/emoji
+    network_mode: none
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: matrix-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: synapse
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env - setup.ps1 bzw. setup.sh ausfuehren}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - matrix-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    container_name: matrix-backend
+    restart: unless-stopped
+    environment:
+      SYNAPSE_URL: http://synapse:8008
+      SYNAPSE_ADMIN_TOKEN: ${SYNAPSE_ADMIN_TOKEN:-}
+      MATRIX_SERVER_NAME: ${SERVER_NAME:-}
+      PUSH_GATEWAY_URL: http://backend:5000/_matrix/push/v1/notify
+      ICE_SERVERS: ${ICE_SERVERS:-stun:stun.l.google.com:19302}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_CONTACT: ${VAPID_CONTACT:-mailto:admin@example.com}
+      AD_SERVER: ${AD_SERVER:-}
+      AD_DOMAIN: ${AD_DOMAIN:-}
+      AD_BASE_DN: ${AD_BASE_DN:-}
+      AD_BIND_USER: ${AD_BIND_USER:-}
+      AD_BIND_PASSWORD: ${AD_BIND_PASSWORD:-}
+      AD_ADMIN_GROUP: ${AD_ADMIN_GROUP:-matrix-admins}
+      AD_MODERATOR_GROUP: ${AD_MODERATOR_GROUP:-matrix-moderators}
+    volumes:
+      # Rollen, Einstellungen, Push-Abos und VAPID-Schlüssel (SQLite)
+      - backend_data:/data
+      # Eigene Emojis – dasselbe Volume wie in Version 1, damit vorhandene Emojis erhalten bleiben
+      - emoji_data:/data/emoji
+    depends_on:
+      synapse-init:
+        condition: service_completed_successfully
+      synapse:
+        condition: service_healthy
+    networks:
+      - matrix-net
+
+  nginx:
+    build:
+      context: ./frontend
+    container_name: matrix-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      backend:
+        condition: service_started
+      synapse:
+        condition: service_healthy
+    networks:
+      - matrix-net
+
+volumes:
+  synapse_data:
+  postgres_data:
+  backend_data:
+  emoji_data:
+
+networks:
+  matrix-net:
+    driver: bridge
+    ipam:
+      config:
+        # Muss zu ip_range_whitelist in config/homeserver.yaml passen (Push von Synapse an das Backend)
+        - subnet: ${DOCKER_SUBNET:-172.29.77.0/24}

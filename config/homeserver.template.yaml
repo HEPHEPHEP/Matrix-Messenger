@@ -1,0 +1,112 @@
+# ── Matrix Synapse für den Matrix Messenger ───────────────────────────────────
+# Vorlage: setup.ps1 / setup.sh erzeugen daraus config/homeserver.yaml mit eigenen,
+# zufälligen Geheimnissen. Die erzeugte Datei gehört NICHT ins Repository (.gitignore).
+#
+# Platzhalter: __SERVER_NAME__, __PUBLIC_BASEURL__, __POSTGRES_PASSWORD__, __DOCKER_SUBNET__,
+#              __REGISTRATION_SHARED_SECRET__, __MACAROON_SECRET_KEY__, __FORM_SECRET__
+
+server_name: "__SERVER_NAME__"
+public_baseurl: "__PUBLIC_BASEURL__"
+pid_file: /data/homeserver.pid
+
+listeners:
+  - port: 8008
+    tls: false
+    type: http
+    x_forwarded: true
+    bind_addresses: ["0.0.0.0"]
+    resources:
+      - names: [client, federation]
+        compress: false
+
+database:
+  name: psycopg2
+  args:
+    user: synapse
+    password: "__POSTGRES_PASSWORD__"
+    database: synapse
+    host: postgres
+    port: 5432
+    cp_min: 5
+    cp_max: 10
+
+log_config: "/data/log.config"
+media_store_path: /data/media_store
+signing_key_path: "/data/signing.key"
+
+# Nur für register_new_matrix_user (create-admin.ps1 / create-admin.sh)
+registration_shared_secret: "__REGISTRATION_SHARED_SECRET__"
+macaroon_secret_key: "__MACAROON_SECRET_KEY__"
+form_secret: "__FORM_SECRET__"
+
+report_stats: false
+trusted_key_servers:
+  - server_name: "matrix.org"
+suppress_key_server_warning: true
+
+# Anmeldungen laufen über das Backend, das die Adresse des Browsers weitergibt (X-Forwarded-For).
+# Die Vorgabe von Synapse (5 Anmeldungen, dann eine alle 5 Minuten je Adresse) wäre zu knapp, wenn viele
+# Mitarbeiter über dieselbe Adresse ins Internet gehen. Fehlversuche je Konto bleiben streng begrenzt.
+rc_login:
+  address:
+    per_second: 0.5
+    burst_count: 30
+  account:
+    per_second: 0.05
+    burst_count: 10
+  failed_attempts:
+    per_second: 0.17
+    burst_count: 3
+
+# Konten legt die Verwaltung des Messengers an (oder sie entstehen bei der ersten AD-Anmeldung).
+enable_registration: false
+
+# Medien nur mit Anmeldung ausliefern – der Messenger lädt sie authentifiziert.
+enable_authenticated_media: true
+max_upload_size: 50M
+
+# Linkvorschauen nutzt der Messenger nicht; abgeschaltet, damit Synapse keine fremden Seiten abruft.
+url_preview_enabled: false
+
+presence:
+  enabled: true
+
+# Status „Nicht stören“ (MSC3026). Ohne diese Einstellung zeigt der Messenger anderen „Online“,
+# unterdrückt Töne und Push-Benachrichtigungen aber trotzdem.
+experimental_features:
+  msc3026_enabled: true
+
+# Benutzersuche über alle Konten des Servers (für „Direktnachricht“ und „Hinzufügen“)
+user_directory:
+  enabled: true
+  search_all_users: true
+  prefer_local_users: true
+
+# Alle Benutzer dürfen Räume im Verzeichnis veröffentlichen („Räume entdecken“)
+room_list_publication_rules:
+  - user_id: "*"
+    alias: "*"
+    room_id: "*"
+    action: allow
+
+# Push: Synapse ruft das Push-Gateway des Backends im Docker-Netz auf (http://backend:5000).
+# Private Adressen sind für Push sonst gesperrt – das eigene Docker-Netz wird freigegeben.
+push:
+  include_content: true
+ip_range_whitelist:
+  - "__DOCKER_SUBNET__"
+
+# Sprachkanäle über das Internet: TURN-Server (z. B. coturn mit use-auth-secret) eintragen.
+# turn_uris: ["turn:turn.example.com:3478?transport=udp", "turn:turn.example.com:3478?transport=tcp"]
+# turn_shared_secret: "gleiches Geheimnis wie static-auth-secret in coturn"
+# turn_user_lifetime: 1h
+
+# Aufbewahrung: Ohne Angabe bleiben Nachrichten erhalten. Beim Anlegen eines Raums lässt sich
+# eine Frist wählen (7 bis 365 Tage); Synapse löscht ältere Nachrichten dann täglich.
+retention:
+  enabled: true
+  allowed_lifetime_min: 1d
+  allowed_lifetime_max: 365d
+  purge_jobs:
+    - longest_max_lifetime: 365d
+      interval: 1d

@@ -1,0 +1,70 @@
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 28px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #0f766e;
+  color: #fff;
+  flex: none;
+}
+
+.demo-bar b {
+  background: #fff;
+  color: #0f766e;
+  border-radius: 4px;
+  padding: 1px 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.demo-bar > span {
+  flex: 1 1 360px;
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.demo-actions a,
+.demo-actions button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.demo-actions a:hover,
+.demo-actions button:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.demo-actions :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 820px) {
+  .demo-bar {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .demo-bar > span {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
