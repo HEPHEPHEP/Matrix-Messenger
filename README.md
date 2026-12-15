@@ -156,3 +156,12 @@ Bilder der Produktseite entstehen aus der Demo mit `website/tools/shots.mjs` und
   Nachrichten nicht. Die Suche in verschlüsselten Räumen durchsucht nur die geladenen Nachrichten, und Push-
   Benachrichtigungen zeigen dort nur „Verschlüsselte Nachricht“. Ton und Bild der Sprachkanäle sind wie bei jedem
   WebRTC-Gespräch per DTLS-SRTP zwischen den Teilnehmenden verschlüsselt.
+
+## Lizenz
+
+Matrix Messenger ist freie Software unter der GNU Affero General Public License, Version 3 oder (nach Wahl) jeder
+späteren Version (AGPL-3.0-or-later), siehe [LICENSE](LICENSE). Nutzen, verändern und betreiben darf ihn jeder, auch
+gewerblich. Wer eine veränderte Fassung weitergibt oder anderen über das Netz anbietet, muss deren Quellcode unter
+derselben Lizenz zugänglich machen.
+
+© 2026 Pliete.IT – Henning Pliete
