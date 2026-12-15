@@ -21,6 +21,16 @@ export interface Prefs {
   showReceipts: boolean;
   /** Letzte Nachricht unter dem Raumnamen in der Seitenleiste */
   roomPreview: boolean;
+  /** Namen in Unterhaltungen in der Farbe der Person (sonst in Textfarbe) */
+  coloredNames: boolean;
+  /** Benutzer-ID (@name) hinter dem Namen anzeigen */
+  showUserId: boolean;
+  /** … samt Server (:example.org) */
+  showServer: boolean;
+  /** Seitenleiste auf Symbole eingeklappt */
+  sidebarCollapsed: boolean;
+  /** Chat neben einem geteilten Bildschirm aufgeklappt */
+  stageChat: boolean;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -32,6 +42,11 @@ export const DEFAULT_PREFS: Prefs = {
   compact: true,
   showReceipts: true,
   roomPreview: true,
+  coloredNames: true,
+  showUserId: false,
+  showServer: false,
+  sidebarCollapsed: false,
+  stageChat: true,
 };
 
 /** Einstellungen des Kontos (Account-Daten): Sie gelten auf allen Geräten. */
@@ -107,6 +122,8 @@ export interface StoreState {
   muted: Set<string>;
   emoji: CustomEmoji[];
   emojiMap: Map<string, CustomEmoji>;
+  /** Selbst gewählte Farbtöne (0–359) je Benutzer; ohne Eintrag gilt ein aus der ID berechneter */
+  colors: Record<string, number>;
   currentRoomId: string | null;
   rightPanel: 'members' | 'search' | null;
   modal: Modal | null;
@@ -163,6 +180,7 @@ export const initialState = (): StoreState => ({
   muted: new Set(),
   emoji: [],
   emojiMap: new Map(),
+  colors: {},
   currentRoomId: null,
   rightPanel: null,
   modal: null,

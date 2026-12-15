@@ -4,7 +4,7 @@ import { takeOverHere } from './lib/tablock';
 import { IS_DEMO } from './lib/notify';
 import { roomName } from './lib/room';
 import { closeModal, getState, openModal, useStore } from './store';
-import { Spinner } from './components/common';
+import { Spinner, useSidebarCollapsed } from './components/common';
 import { Icon } from './components/Icon';
 import { Login } from './components/Login';
 import { Modals } from './components/Modals';
@@ -114,8 +114,11 @@ function Shell() {
   const roomId = useStore((s) => s.currentRoomId);
   const panel = useStore((s) => s.rightPanel);
   const compact = useStore((s) => s.prefs.compact);
+  const narrowSidebar = useSidebarCollapsed();
   return (
-    <div className={`shell${roomId ? ' has-room' : ''}${panel && roomId ? ' has-panel' : ''}${compact ? ' compact' : ''}`}>
+    <div
+      className={`shell${roomId ? ' has-room' : ''}${panel && roomId ? ' has-panel' : ''}${compact ? ' compact' : ''}${narrowSidebar ? ' sidebar-collapsed' : ''}`}
+    >
       <Sidebar />
       {roomId ? <RoomView roomId={roomId} /> : <HomeView />}
       {roomId && panel && <RightPanel roomId={roomId} />}

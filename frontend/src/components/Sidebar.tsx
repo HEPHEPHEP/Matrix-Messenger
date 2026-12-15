@@ -15,9 +15,9 @@ import {
 } from '../lib/room';
 import * as T from '../lib/timeline';
 import type { PresenceState } from '../lib/types';
-import { errorToast, openModal, useStore } from '../store';
+import { errorToast, openModal, setPrefs, useStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
-import { Avatar, presenceLabel } from './common';
+import { Avatar, presenceLabel, useSidebarCollapsed } from './common';
 import { Icon } from './Icon';
 import { requestLogout } from './modals/SecurityModals';
 
@@ -37,6 +37,7 @@ export function Sidebar() {
   const me = useStore((s) => s.session?.userId ?? '');
   const [filter, setFilter] = useState('');
   const [collapsed, setCollapsed] = useState(loadCollapsed);
+  const narrow = useSidebarCollapsed();
 
   const toggle = (id: SectionId) =>
     setCollapsed((c) => {
@@ -46,7 +47,7 @@ export function Sidebar() {
     });
 
   const sections = useMemo(() => {
-    const q = filter.trim().toLowerCase();
+    const q = narrow ? '' : filter.trim().toLowerCase();
     const list = Object.values(rooms)
       .map((room) => ({ room, name: roomName(room, me, direct) }))
       .filter(({ name }) => !q || name.toLowerCase().includes(q))
@@ -57,9 +58,61 @@ export function Sidebar() {
       groups: list.filter(({ room }) => room.membership === 'join' && !isVoiceRoom(room) && !direct.has(room.id)),
       dms: list.filter(({ room }) => room.membership === 'join' && !isVoiceRoom(room) && direct.has(room.id)),
     };
-  }, [rooms, direct, me, filter]);
+  }, [rooms, direct, me, filter, narrow]);
 
   const empty = !Object.values(sections).some((l) => l.length);
+  const toggleSidebar = (
+    <button
+      className="sidebar-toggle"
+      onClick={() => setPrefs({ sidebarCollapsed: !narrow })}
+      title={narrow ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+      aria-label={narrow ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
+      aria-expanded={!narrow}
+    >
+      <Icon name={narrow ? 'chevronRight' : 'chevronLeft'} size={16} />
+      {!narrow && <span>Einklappen</span>}
+    </button>
+  );
+
+  if (narrow) {
+    // Eingeklappt: nur Symbole und Avatare; Namen stehen im Tooltip
+    const groups = [sections.invites, sections.voice, sections.groups, sections.dms].filter((l) => l.length);
+    return (
+      <aside className="sidebar collapsed" aria-label="Räume">
+        <UserHeader narrow />
+        <div className="sidebar-rail-actions">
+          <button className="icon-btn" title="Raum wechseln (Strg K)" aria-label="Raum wechseln" onClick={() => openModal({ kind: 'quickSwitch' })}>
+            <Icon name="search" />
+          </button>
+          <button className="icon-btn" title="Raum erstellen" aria-label="Raum erstellen" onClick={() => openModal({ kind: 'createRoom' })}>
+            <Icon name="plus" />
+          </button>
+          <button className="icon-btn" title="Chat starten" aria-label="Chat starten" onClick={() => openModal({ kind: 'startChat' })}>
+            <Icon name="messagePlus" />
+          </button>
+          <button className="icon-btn" title="Räume entdecken" aria-label="Räume entdecken" onClick={() => openModal({ kind: 'browseRooms' })}>
+            <Icon name="compass" />
+          </button>
+        </div>
+        <nav className="room-list">
+          {groups.map((list, i) => (
+            <div key={i} className="rail-group">
+              {list.map(({ room, name }) =>
+                room.membership === 'invite' ? (
+                  <InviteItem key={room.id} room={room} name={name} narrow />
+                ) : isVoiceRoom(room) ? (
+                  <VoiceItem key={room.id} room={room} name={name} narrow />
+                ) : (
+                  <RoomItem key={room.id} room={room} name={name} narrow />
+                ),
+              )}
+            </div>
+          ))}
+        </nav>
+        {toggleSidebar}
+      </aside>
+    );
+  }
 
   return (
     <aside className="sidebar" aria-label="Räume">
@@ -115,6 +168,7 @@ export function Sidebar() {
         </Section>
         {empty && filter && <p className="section-empty">Kein Raum passt zu „{filter}“.</p>}
       </nav>
+      {toggleSidebar}
     </aside>
   );
 }
@@ -170,7 +224,7 @@ function usePreview(roomId: string, me: string): { text: string; sender?: string
   }));
 }
 
-const RoomItem = memo(function RoomItem({ room, name }: { room: RoomData; name: string }) {
+const RoomItem = memo(function RoomItem({ room, name, narrow = false }: { room: RoomData; name: string; narrow?: boolean }) {
   const me = useStore((s) => s.session?.userId ?? '');
   const direct = useStore((s) => s.direct);
   const active = useStore((s) => s.currentRoomId === room.id);
@@ -200,6 +254,20 @@ const RoomItem = memo(function RoomItem({ room, name }: { room: RoomData; name: 
       {quiet && <span className="quiet-dot" aria-label="Neue Nachrichten" />}
     </>
   );
+  if (narrow) {
+    return (
+      <a
+        href={`#/room/${encodeURIComponent(room.id)}`}
+        className={`room-item rail-item${active ? ' active' : ''}${unread ? ' unread' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        title={unread ? `${name} – ${room.unread} ungelesen` : name}
+        aria-label={name}
+      >
+        <Avatar mxc={roomAvatar(room, me, direct)} name={self ? 'Notizen' : name} id={partner ?? room.id} size={38} presence={presence} />
+        <span className="rail-marks">{marks}</span>
+      </a>
+    );
+  }
   return (
     <a
       href={`#/room/${encodeURIComponent(room.id)}`}
@@ -228,7 +296,7 @@ const RoomItem = memo(function RoomItem({ room, name }: { room: RoomData; name: 
   );
 });
 
-const VoiceItem = memo(function VoiceItem({ room, name }: { room: RoomData; name: string }) {
+const VoiceItem = memo(function VoiceItem({ room, name, narrow = false }: { room: RoomData; name: string; narrow?: boolean }) {
   const active = useStore((s) => s.currentRoomId === room.id);
   const inCall = useStore((s) => s.call?.roomId === room.id);
   const [, tick] = useState(0);
@@ -237,6 +305,26 @@ const VoiceItem = memo(function VoiceItem({ room, name }: { room: RoomData; name
     return () => clearInterval(t);
   }, []);
   const participants = callMembers(room);
+  if (narrow) {
+    const who = participants.map((p) => memberName(room, p.userId)).join(', ');
+    return (
+      <a
+        href={`#/room/${encodeURIComponent(room.id)}`}
+        className={`room-item rail-item${active ? ' active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        title={`${name}${inCall ? ' (verbunden)' : ''}${who ? ` – ${who}` : ''}`}
+        aria-label={name}
+      >
+        <span className={`voice-icon${participants.length ? ' live' : ''}${inCall ? ' connected' : ''}`}>
+          <Icon name="volume" size={18} />
+        </span>
+        <span className="rail-marks">
+          {participants.length > 0 && <span className="badge badge-soft">{participants.length}</span>}
+          {room.unread > 0 && !active && !participants.length && <span className="badge">{room.unread}</span>}
+        </span>
+      </a>
+    );
+  }
   return (
     <div className="voice-item">
       <a
@@ -270,7 +358,7 @@ const VoiceItem = memo(function VoiceItem({ room, name }: { room: RoomData; name
   );
 });
 
-function InviteItem({ room, name }: { room: RoomData; name: string }) {
+function InviteItem({ room, name, narrow = false }: { room: RoomData; name: string; narrow?: boolean }) {
   const me = useStore((s) => s.session?.userId ?? '');
   const direct = useStore((s) => s.direct);
   const [busy, setBusy] = useState(false);
@@ -284,6 +372,21 @@ function InviteItem({ room, name }: { room: RoomData; name: string }) {
       setBusy(false);
     }
   };
+  if (narrow) {
+    return (
+      <button
+        className="room-item rail-item"
+        title={`Einladung: ${name} – zum Annehmen ausklappen`}
+        aria-label={`Einladung: ${name}`}
+        onClick={() => setPrefs({ sidebarCollapsed: false })}
+      >
+        <Avatar mxc={roomAvatar(room, me, direct)} name={name} id={room.id} size={38} />
+        <span className="rail-marks">
+          <span className="badge badge-highlight">!</span>
+        </span>
+      </button>
+    );
+  }
   return (
     <div className="invite-item">
       <Avatar mxc={roomAvatar(room, me, direct)} name={name} id={room.id} size={38} />
@@ -305,7 +408,7 @@ function InviteItem({ room, name }: { room: RoomData; name: string }) {
 
 /* ── Kopfbereich mit eigenem Profil und Statusmenü ──────────────────────── */
 
-function UserHeader() {
+function UserHeader({ narrow = false }: { narrow?: boolean }) {
   const profile = useStore((s) => s.profile);
   const me = useStore((s) => s.session?.userId ?? '');
   const role = useStore((s) => s.me?.role ?? 'user');
@@ -334,7 +437,13 @@ function UserHeader() {
 
   return (
     <div className="user-header" ref={ref}>
-      <button className="user-button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open}>
+      <button
+        className="user-button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={narrow ? `${profile.displayName || me} – Status und Profil` : undefined}
+      >
         <Avatar mxc={profile.avatar} name={profile.displayName || me} id={me} size={40} presence={status.presence} />
         <span className="user-text">
           <strong>{profile.displayName || me}</strong>

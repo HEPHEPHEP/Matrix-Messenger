@@ -388,6 +388,12 @@ export const api = {
   createRoom: (req: CreateRoomRequest) => call<{ room_id: string }>('POST', '/api/rooms', { body: req }),
   deleteRoom: (roomId: string) => call('DELETE', `/api/rooms/${enc(roomId)}`),
 
+  colors: {
+    list: () => call<Record<string, number>>('GET', '/api/colors'),
+    /** null: wieder automatisch (aus der Benutzer-ID) */
+    setMine: (hue: number | null) => call<{ hue: number | null }>('PUT', '/api/colors/me', { body: { hue } }),
+  },
+
   emoji: {
     list: () => call<CustomEmoji[]>('GET', '/api/emoji'),
     upload: (shortcode: string, file: File) => {

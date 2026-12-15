@@ -346,3 +346,20 @@ def test_unknown_routes_return_json(env, path):
     resp = client.get(path)
     assert resp.status_code in (404, 405)
     assert "error" in resp.get_json()
+
+
+# ── Namensfarben ───────────────────────────────────────────────────
+def test_user_colors(env):
+    _, _, client, _, auth = env
+    anna = _signin(env, "anna")
+    ben = _signin(env, "ben")
+    assert client.get("/api/colors", headers=auth(anna)).get_json() == {}
+    for bad in ("rot", 360, -1, 12.5, True):
+        assert client.put("/api/colors/me", json={"hue": bad}, headers=auth(anna)).status_code == 400
+    assert client.put("/api/colors/me", json={"hue": 140}, headers=auth(anna)).get_json() == {"hue": 140}
+    assert client.put("/api/colors/me", json={"hue": 0}, headers=auth(ben)).get_json() == {"hue": 0}
+    colors = client.get("/api/colors", headers=auth(ben)).get_json()
+    assert colors == {"@anna:test.local": 140, "@ben:test.local": 0}
+    assert client.put("/api/colors/me", json={"hue": None}, headers=auth(anna)).get_json() == {"hue": None}
+    assert client.get("/api/colors", headers=auth(anna)).get_json() == {"@ben:test.local": 0}
+    assert client.get("/api/colors").status_code == 401

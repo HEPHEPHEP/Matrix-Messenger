@@ -108,6 +108,8 @@ export interface DemoData {
   loggedOut: boolean;
   /** „Nicht stören“ beim Backend (unterdrückt in echt die Push-Benachrichtigungen) */
   dnd?: boolean;
+  /** Selbst gewählte Namensfarben (Farbton 0–359) */
+  colors?: Record<string, number>;
   txns: Record<string, string>;
   /** Schlüssel der Ende-zu-Ende-Verschlüsselung (öffentliche Teile und Geheimtexte) */
   keys: KeyData;
@@ -1471,6 +1473,22 @@ export class DemoServer {
       this.d.dnd = req.body.enabled;
       this.saveSoon();
       return { dnd: this.d.dnd };
+    }
+
+    if (a === 'colors') {
+      if (m === 'GET' && !b) return { ...(this.d.colors ?? {}) };
+      if (m === 'PUT' && b === 'me') {
+        const hue = req.body.hue;
+        if (hue !== null && (typeof hue !== 'number' || !Number.isInteger(hue) || hue < 0 || hue > 359)) {
+          throw apiError(400, '„hue“ muss eine ganze Zahl von 0 bis 359 oder null sein');
+        }
+        const colors = { ...(this.d.colors ?? {}) };
+        if (hue === null) delete colors[ME];
+        else colors[ME] = hue;
+        this.d.colors = colors;
+        this.saveSoon();
+        return { hue };
+      }
     }
 
     if (a === 'rooms') {

@@ -18,7 +18,7 @@ import { type ReactionGroup, readersOf } from '../lib/timeline';
 import type { Json, LocalEvent, MatrixEvent } from '../lib/types';
 import { QUICK_REACTIONS } from '../lib/emoji-data';
 import { confirmAction, errorToast, getState, openModal, setState, toast, useStore } from '../store';
-import { Avatar, Popover, Spinner } from './common';
+import { Avatar, displayUserId, Popover, Spinner, useHue } from './common';
 import { EmojiPickerPopover } from './EmojiPicker';
 import { Icon } from './Icon';
 
@@ -463,22 +463,29 @@ function ReactionKey({ reactionKey }: { reactionKey: string }) {
 }
 
 function MessageHeader({ room, ev, senderName }: { room: RoomData; ev: MatrixEvent; senderName: string }) {
+  const hue = useHue(ev.sender);
+  const colored = useStore((s) => s.prefs.coloredNames);
+  const showId = useStore((s) => s.prefs.showUserId);
+  const withServer = useStore((s) => s.prefs.showServer);
   return (
     <div className="msg-header">
-      <button className="msg-sender" style={{ ['--hue' as string]: hueOf(ev.sender) }} onClick={() => openModal({ kind: 'profile', userId: ev.sender, roomId: room.id })}>
+      <button
+        className={`msg-sender${colored ? '' : ' plain'}`}
+        style={{ ['--hue' as string]: hue }}
+        onClick={() => openModal({ kind: 'profile', userId: ev.sender, roomId: room.id })}
+      >
         {senderName}
       </button>
+      {showId && (
+        <span className="msg-userid" title={ev.sender}>
+          {displayUserId(ev.sender, withServer)}
+        </span>
+      )}
       <time dateTime={new Date(ev.origin_server_ts).toISOString()} title={formatFull(ev.origin_server_ts)}>
         {formatTime(ev.origin_server_ts)}
       </time>
     </div>
   );
-}
-
-function hueOf(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h % 360;
 }
 
 /* ── Lesebestätigungen ──────────────────────────────────────────────────── */

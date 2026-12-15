@@ -11,18 +11,23 @@ import {
   roomName,
   roomTopic,
 } from '../lib/room';
-import { errorToast, openModal, setState, toast, useStore } from '../store';
-import { Avatar, EmptyState, presenceLabel } from './common';
+import { errorToast, getState, openModal, setPrefs, setState, toast, useStore } from '../store';
+import { Avatar, EmptyState, presenceLabel, useMediaQuery, WIDE_LAYOUT } from './common';
 import { Composer } from './Composer';
 import { Icon } from './Icon';
 import { Timeline } from './Timeline';
-import { VoicePanel } from './VoicePanel';
+import { useHasStage, VoicePanel } from './VoicePanel';
 
 export function RoomView({ roomId }: { roomId: string }) {
   const room = useStore((s) => s.rooms[roomId]);
   const synced = useStore((s) => s.initialSyncDone);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
+  const stage = useHasStage(room);
+  const wide = useMediaQuery(WIDE_LAYOUT);
+  const chatOpen = useStore((s) => s.prefs.stageChat);
+  // Geteilter Bildschirm auf breiten Bildschirmen: Bühne links, Chat als einklappbare Spalte rechts
+  const side = !!room && stage && wide;
 
   useEffect(() => {
     setFiles([]);
@@ -75,10 +80,16 @@ export function RoomView({ roomId }: { roomId: string }) {
       onDrop={onDrop}
     >
       <RoomHeader roomId={roomId} />
-      {isVoiceRoom(room) && <VoicePanel room={room} />}
-      {/* Eigene Schlüssel je Kind: gleiche Schlüssel unter Geschwistern führen zu doppelt gezeichneten Zeitleisten */}
-      <Timeline key={`timeline:${roomId}`} roomId={roomId} />
-      <Composer key={`composer:${roomId}`} roomId={roomId} files={files} setFiles={setFiles} />
+      {/* Gleicher Aufbau mit und ohne Bühne: Zeitleiste und Eingabe bleiben erhalten, wenn sich das Layout ändert */}
+      <div className={`room-body${side ? ' staged' : ''}${side && !chatOpen ? ' chat-closed' : ''}`}>
+        {isVoiceRoom(room) && <VoicePanel room={room} />}
+        <div className="room-chat">
+          {side && <StageChatBar roomId={roomId} open={chatOpen} />}
+          {/* Eigene Schlüssel je Kind: gleiche Schlüssel unter Geschwistern führen zu doppelt gezeichneten Zeitleisten */}
+          <Timeline key={`timeline:${roomId}`} roomId={roomId} />
+          <Composer key={`composer:${roomId}`} roomId={roomId} files={files} setFiles={setFiles} />
+        </div>
+      </div>
       {dragging && (
         <div className="drop-overlay" onDragLeave={() => setDragging(false)}>
           <Icon name="paperclip" size={36} />
@@ -86,6 +97,49 @@ export function RoomView({ roomId }: { roomId: string }) {
         </div>
       )}
     </main>
+  );
+}
+
+const CHAT_TYPES = new Set(['m.room.message', 'm.room.encrypted', 'm.sticker']);
+
+/** Kopf der Chat-Spalte neben einem geteilten Bildschirm; eingeklappt zählt er neue Nachrichten. */
+function StageChatBar({ roomId, open }: { roomId: string; open: boolean }) {
+  const [closedAt, setClosedAt] = useState(() => Date.now());
+  const fresh = useStore((s) => {
+    if (open) return 0;
+    const me = s.session?.userId;
+    const events = s.timelines[roomId]?.events ?? [];
+    let n = 0;
+    for (let i = events.length - 1; i >= 0 && events[i].origin_server_ts > closedAt; i--) {
+      if (CHAT_TYPES.has(events[i].type) && events[i].sender !== me) n++;
+    }
+    return n;
+  });
+  const toggle = () => {
+    if (open) setClosedAt(Date.now());
+    setPrefs({ stageChat: !getState().prefs.stageChat });
+  };
+  if (!open) {
+    return (
+      <button className="stage-chat-open" onClick={toggle} title="Chat einblenden" aria-label="Chat einblenden" aria-expanded={false}>
+        <Icon name="chevronLeft" size={16} />
+        <Icon name="message" size={18} />
+        {fresh > 0 && (
+          <span className="badge" aria-label={`${fresh} neue Nachrichten`}>
+            {fresh > 99 ? '99+' : fresh}
+          </span>
+        )}
+      </button>
+    );
+  }
+  return (
+    <div className="stage-chat-bar">
+      <Icon name="message" size={16} />
+      <span>Chat</span>
+      <button className="icon-btn" onClick={toggle} title="Chat einklappen – der Bildschirm wird größer" aria-label="Chat einklappen" aria-expanded>
+        <Icon name="chevronRight" size={16} />
+      </button>
+    </div>
   );
 }
 

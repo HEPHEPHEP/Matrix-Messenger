@@ -23,6 +23,14 @@ interface Sharer {
   self: boolean;
 }
 
+/** Wird in diesem Sprachkanal gerade ein Bildschirm gezeigt (eigener oder fremder, nur im Gespräch)? */
+export function useHasStage(room: RoomData | undefined) {
+  const me = useStore((s) => s.session?.userId ?? '');
+  const call = useStore((s) => (room && s.call?.roomId === room.id && !s.call.connecting ? s.call : null));
+  if (!call || !room) return false;
+  return call.sharing || callMembers(room).some((p) => p.userId !== me && p.screenshare);
+}
+
 /** Sprachkanal: Teilnehmer mit Sprechanzeige, geteilte Bildschirme und Bedienelemente. */
 export function VoicePanel({ room }: { room: RoomData }) {
   const call = useStore((s) => (s.call?.roomId === room.id ? s.call : null));
@@ -170,24 +178,26 @@ function Stage({ sharers, call }: { sharers: Sharer[]; call: CallState }) {
 
   return (
     <div className="voice-stage">
-      <div className="stage-screen" ref={ref} onDoubleClick={fullscreen}>
-        {DemoScreen && !active.self ? (
-          <Suspense fallback={<Spinner size={28} />}>
-            <DemoScreen seed={active.key} name={active.name} />
-          </Suspense>
-        ) : stream ? (
-          <ScreenVideo stream={stream} label={active.self ? 'Dein geteilter Bildschirm' : `Bildschirm von ${active.name}`} />
-        ) : (
-          <span className="stage-wait">
-            <Spinner size={20} /> Bild wird geladen …
+      <div className="stage-area">
+        <div className="stage-screen" ref={ref} onDoubleClick={fullscreen}>
+          {DemoScreen && !active.self ? (
+            <Suspense fallback={<Spinner size={28} />}>
+              <DemoScreen seed={active.key} name={active.name} />
+            </Suspense>
+          ) : stream ? (
+            <ScreenVideo stream={stream} label={active.self ? 'Dein geteilter Bildschirm' : `Bildschirm von ${active.name}`} />
+          ) : (
+            <span className="stage-wait">
+              <Spinner size={20} /> Bild wird geladen …
+            </span>
+          )}
+          <span className="stage-label">
+            <Icon name="monitor" size={14} /> {active.self ? 'Du teilst deinen Bildschirm' : `Bildschirm von ${active.name}`}
           </span>
-        )}
-        <span className="stage-label">
-          <Icon name="monitor" size={14} /> {active.self ? 'Du teilst deinen Bildschirm' : `Bildschirm von ${active.name}`}
-        </span>
-        <button className="stage-full icon-btn" onClick={fullscreen} title="Vollbild (Doppelklick)" aria-label="Vollbild">
-          <Icon name="maximize" size={16} />
-        </button>
+          <button className="stage-full icon-btn" onClick={fullscreen} title="Vollbild (Doppelklick)" aria-label="Vollbild">
+            <Icon name="maximize" size={16} />
+          </button>
+        </div>
       </div>
       {sharers.length > 1 && (
         <div className="stage-tabs" role="tablist" aria-label="Geteilte Bildschirme">

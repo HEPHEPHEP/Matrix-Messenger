@@ -151,6 +151,7 @@ export async function startSession(session: Session) {
   }
   if (status.presence === 'busy') void publishPresence(status);
   void loadEmoji();
+  void loadColors();
   void loadOwnProfile();
   mx.mediaConfig()
     .then((c) => setState({ uploadLimit: c['m.upload.size'] ?? null }))
@@ -201,6 +202,31 @@ onTabLockLost(() => {
 onLateDecryption((roomId, ev) => {
   setState((s) => (s.timelines[roomId] ? { timelines: { ...s.timelines, [roomId]: T.applyDecrypted(s.timelines[roomId], ev) } } : {}));
 });
+
+/** Selbst gewählte Namensfarben aller Benutzer; wird während der Synchronisierung alle paar Minuten erneuert. */
+let colorsLoadedAt = 0;
+const COLOR_REFRESH_MS = 3 * 60_000;
+
+export async function loadColors() {
+  colorsLoadedAt = Date.now();
+  try {
+    setState({ colors: await api.colors.list() });
+  } catch {
+    /* Farben sind optional – ohne sie gilt die berechnete Farbe */
+  }
+}
+
+/** Eigene Namensfarbe setzen (null: wieder automatisch). */
+export async function setMyColor(hue: number | null) {
+  const res = await api.colors.setMine(hue);
+  const me = myUserId();
+  setState((s) => {
+    const colors = { ...s.colors };
+    if (res.hue === null) delete colors[me];
+    else colors[me] = res.hue;
+    return { colors };
+  });
+}
 
 export async function loadEmoji() {
   try {
@@ -415,6 +441,7 @@ async function syncLoop(generation: number) {
         api.me().then((me) => setState({ me })).catch(() => undefined);
         void loadEmoji();
       }
+      if (Date.now() - colorsLoadedAt > COLOR_REFRESH_MS) void loadColors();
     } catch (err) {
       if (!syncRunning || generation !== syncGeneration) return;
       if ((err as Error).name === 'AbortError') continue;

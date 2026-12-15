@@ -15,6 +15,7 @@ from werkzeug.exceptions import HTTPException
 import db
 from blueprints.admin import admin_bp
 from blueprints.auth import auth_bp
+from blueprints.colors import colors_bp
 from blueprints.emoji import emoji_bp, migrate_legacy
 from blueprints.push import gateway_bp, init_vapid, push_bp
 from blueprints.rooms import rooms_bp
@@ -52,6 +53,7 @@ def create_app(config: Settings | None = None) -> Flask:
     app.register_blueprint(rooms_bp, url_prefix="/api/rooms")
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
     app.register_blueprint(emoji_bp, url_prefix="/api/emoji")
+    app.register_blueprint(colors_bp, url_prefix="/api/colors")
     app.register_blueprint(push_bp, url_prefix="/api/push")
     app.register_blueprint(gateway_bp)
 

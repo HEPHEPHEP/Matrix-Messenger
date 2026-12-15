@@ -24,16 +24,52 @@ export function Avatar({
 }) {
   const px = Math.max(48, size * 2);
   const { url } = useMedia(mxc, { width: px, height: px, method: 'crop' });
+  const hue = useHue(id);
   return (
     <span
       className={`avatar${square ? ' avatar-square' : ''}`}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ['--hue' as string]: hueFor(id) }}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ['--hue' as string]: hue }}
       aria-hidden="true"
     >
       {url ? <img src={url} alt="" draggable={false} /> : <span className="avatar-initials">{initials(name || id)}</span>}
       {presence && presence !== 'offline' && <span className={`presence-dot presence-${presence}`} />}
     </span>
   );
+}
+
+/** Trifft die Media-Query zu? Aktualisiert sich bei Größenänderungen. */
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setMatches(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [query]);
+  return matches;
+}
+
+/** Breite Ansicht (Seitenleiste und Raum nebeneinander) – ab hier lässt sich die Seitenleiste einklappen */
+export const WIDE_LAYOUT = '(min-width: 821px)';
+
+/** Ist die Seitenleiste gerade auf Symbole eingeklappt? */
+export function useSidebarCollapsed() {
+  const pref = useStore((s) => s.prefs.sidebarCollapsed);
+  return useMediaQuery(WIDE_LAYOUT) && pref;
+}
+
+/** Farbton einer Person: selbst gewählt (Profil) oder aus der ID berechnet. */
+export function useHue(id: string) {
+  const custom = useStore((s) => s.colors[id]);
+  return custom ?? hueFor(id);
+}
+
+/** Benutzer-ID zur Anzeige: „@name“ oder mit Server „@name:example.org“. */
+export function displayUserId(userId: string, withServer: boolean) {
+  if (withServer) return userId;
+  const colon = userId.indexOf(':');
+  return colon > 0 ? userId.slice(0, colon) : userId;
 }
 
 export function usePresence(userId: string | undefined) {

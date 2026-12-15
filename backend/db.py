@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS do_not_disturb (
     user_id TEXT PRIMARY KEY,
     since   INTEGER NOT NULL
 );
+-- Selbst gewählte Namensfarbe (Farbton 0–359); ohne Eintrag berechnet die Oberfläche eine aus der ID
+CREATE TABLE IF NOT EXISTS user_colors (
+    user_id TEXT PRIMARY KEY,
+    hue     INTEGER NOT NULL
+);
 """
 
 DEFAULT_SETTINGS: dict[str, Any] = {
@@ -169,6 +174,23 @@ def delete_user(user_id: str) -> None:
         con.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
         con.execute("DELETE FROM push_subscriptions WHERE user_id = ?", (user_id,))
         con.execute("DELETE FROM do_not_disturb WHERE user_id = ?", (user_id,))
+        con.execute("DELETE FROM user_colors WHERE user_id = ?", (user_id,))
+
+
+# ── Namensfarben ─────────────────────────────────────────────────
+def user_colors() -> dict[str, int]:
+    return {r["user_id"]: r["hue"] for r in query("SELECT user_id, hue FROM user_colors")}
+
+
+def set_user_color(user_id: str, hue: int | None) -> None:
+    with transaction() as con:
+        if hue is None:
+            con.execute("DELETE FROM user_colors WHERE user_id = ?", (user_id,))
+        else:
+            con.execute(
+                "INSERT INTO user_colors (user_id, hue) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET hue = excluded.hue",
+                (user_id, hue),
+            )
 
 
 # ── Nicht stören ─────────────────────────────────────────────────

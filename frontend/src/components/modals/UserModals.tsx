@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { banMember, kickMember, openDirectChat, setAvatar, setDisplayName, setPowerLevel } from '../../lib/actions';
-import { setAccountPrefs, setPushRegistered, setStatus } from '../../lib/client';
-import { formatAgo } from '../../lib/format';
+import { setAccountPrefs, setMyColor, setPushRegistered, setStatus } from '../../lib/client';
+import { formatAgo, hueFor } from '../../lib/format';
 import { mx } from '../../lib/http';
 import {
   disablePush,
@@ -14,7 +14,7 @@ import {
 } from '../../lib/notify';
 import { can, levelOf, memberAvatar, memberName, powerLevels } from '../../lib/room';
 import { closeModal, confirmAction, errorToast, type Prefs, setPrefs, toast, useStore } from '../../store';
-import { Avatar, ModalFrame, presenceLabel, Spinner, Tabs, Toggle } from '../common';
+import { Avatar, displayUserId, ModalFrame, presenceLabel, Spinner, Tabs, Toggle } from '../common';
 import { Icon } from '../Icon';
 import { ProfileDevices, requestLogout, SecurityTab } from './SecurityModals';
 
@@ -103,6 +103,7 @@ function ProfileTab() {
         </label>
         <button className="btn" disabled={busy || !name.trim() || name.trim() === profile.displayName}>Speichern</button>
       </form>
+      <ColorPicker />
       <form
         className="input-with-btn labeled"
         onSubmit={(e) => {
@@ -123,6 +124,83 @@ function ProfileTab() {
           <code>{me}</code>
         </dd>
       </dl>
+    </div>
+  );
+}
+
+/** Wählbare Farbtöne für Namen und Avatare */
+const HUES: [number, string][] = [
+  [0, 'Rot'],
+  [20, 'Orange'],
+  [40, 'Gelb'],
+  [90, 'Gelbgrün'],
+  [140, 'Grün'],
+  [170, 'Türkis'],
+  [195, 'Petrol'],
+  [215, 'Blau'],
+  [245, 'Indigo'],
+  [270, 'Violett'],
+  [295, 'Magenta'],
+  [325, 'Pink'],
+];
+
+function ColorPicker() {
+  const me = useStore((s) => s.session?.userId ?? '');
+  const name = useStore((s) => s.profile.displayName) || me;
+  const custom = useStore((s) => s.colors[me]);
+  const [busy, setBusy] = useState(false);
+  const hue = custom ?? hueFor(me);
+
+  const choose = async (next: number | null) => {
+    if (next === (custom ?? null)) return;
+    setBusy(true);
+    try {
+      await setMyColor(next);
+    } catch (err) {
+      errorToast(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="field">
+      <span>Farbe</span>
+      <div className="color-picker" role="radiogroup" aria-label="Farbe">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={custom === undefined}
+          className={`chip${custom === undefined ? ' active' : ''}`}
+          disabled={busy}
+          onClick={() => void choose(null)}
+          title="Farbe wird aus deiner Benutzer-ID berechnet"
+        >
+          Automatisch
+        </button>
+        {HUES.map(([h, label]) => (
+          <button
+            key={h}
+            type="button"
+            role="radio"
+            aria-checked={custom === h}
+            aria-label={label}
+            title={label}
+            className="color-swatch"
+            style={{ ['--hue' as string]: h }}
+            disabled={busy}
+            onClick={() => void choose(h)}
+          >
+            {custom === h && <Icon name="check" size={14} />}
+          </button>
+        ))}
+      </div>
+      <small className="muted">
+        Gilt für deinen Namen in Unterhaltungen und dein Avatar ohne Bild – alle anderen sehen sie auch. Vorschau:{' '}
+        <span className="msg-sender color-preview" style={{ ['--hue' as string]: hue }}>
+          {name}
+        </span>
+      </small>
     </div>
   );
 }
@@ -202,6 +280,7 @@ function AccountTab() {
 
 function AppearanceTab() {
   const prefs = useStore((s) => s.prefs);
+  const me = useStore((s) => s.session?.userId ?? '');
   const set = (patch: Partial<Prefs>) => setPrefs(patch);
   const themes: [Prefs['theme'], string, 'monitor' | 'sun' | 'moon'][] = [
     ['system', 'System', 'monitor'],
@@ -221,6 +300,25 @@ function AppearanceTab() {
         </div>
       </div>
       <Toggle checked={prefs.compact} onChange={(v) => set({ compact: v })} label="Kompakte Darstellung" hint="Kleinere Abstände und Avatare in Unterhaltungen" />
+      <Toggle
+        checked={prefs.coloredNames}
+        onChange={(v) => set({ coloredNames: v })}
+        label="Farbige Namen"
+        hint="Namen in Unterhaltungen in der Farbe der Person. Ausgeschaltet stehen alle Namen in Schwarz, im dunklen Design in Weiß."
+      />
+      <Toggle
+        checked={prefs.showUserId}
+        onChange={(v) => set({ showUserId: v })}
+        label="Benutzer-ID hinter dem Namen"
+        hint={`Zeigt klein und grau die ID hinter dem Namen, z. B. „${displayUserId(me, false)}“`}
+      />
+      <Toggle
+        checked={prefs.showServer}
+        onChange={(v) => set({ showServer: v })}
+        disabled={!prefs.showUserId}
+        label="Benutzer-ID mit Server"
+        hint={`Hängt den Server an, z. B. „${displayUserId(me, true)}“`}
+      />
       <Toggle
         checked={prefs.roomPreview}
         onChange={(v) => set({ roomPreview: v })}

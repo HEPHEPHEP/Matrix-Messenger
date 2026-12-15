@@ -190,6 +190,12 @@ describe('Demo-Server: Status und Stummschalten', () => {
     expect((await call('PUT', '/api/auth/me/dnd', { enabled: 'ja' })).status).toBe(400);
     expect((await call('PUT', '/api/auth/me/dnd', { enabled: true })).body).toEqual({ dnd: true });
     expect((await call('GET', '/api/auth/me')).body.dnd).toBe(true);
+    // Namensfarbe
+    expect((await call('PUT', '/api/colors/me', { hue: 400 })).status).toBe(400);
+    expect((await call('PUT', '/api/colors/me', { hue: 140 })).body).toEqual({ hue: 140 });
+    expect((await call('GET', '/api/colors')).body).toEqual({ [ME]: 140 });
+    expect((await call('PUT', '/api/colors/me', { hue: null })).body).toEqual({ hue: null });
+    expect((await call('GET', '/api/colors')).body).toEqual({});
   });
 
   it('stumme Räume zählen nur Erwähnungen', async () => {
