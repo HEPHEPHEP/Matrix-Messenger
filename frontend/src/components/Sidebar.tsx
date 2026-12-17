@@ -13,11 +13,12 @@ import {
   roomAvatar,
   roomName,
 } from '../lib/room';
+import { isPollStart } from '../lib/polls';
 import * as T from '../lib/timeline';
 import type { PresenceState } from '../lib/types';
 import { errorToast, openModal, setPrefs, useStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
-import { Avatar, presenceLabel, useSidebarCollapsed } from './common';
+import { Avatar, Popover, presenceLabel, useSidebarCollapsed } from './common';
 import { Icon } from './Icon';
 import { requestLogout } from './modals/SecurityModals';
 
@@ -70,7 +71,6 @@ export function Sidebar() {
       aria-expanded={!narrow}
     >
       <Icon name={narrow ? 'chevronRight' : 'chevronLeft'} size={16} />
-      {!narrow && <span>Einklappen</span>}
     </button>
   );
 
@@ -117,27 +117,18 @@ export function Sidebar() {
   return (
     <aside className="sidebar" aria-label="Räume">
       <UserHeader />
-      <div className="sidebar-search">
-        <Icon name="search" size={16} />
-        <input
-          type="search"
-          placeholder="Räume filtern"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          aria-label="Räume filtern"
-        />
-        <kbd title="Schnell wechseln">Strg K</kbd>
-      </div>
-      <div className="sidebar-actions">
-        <button className="chip" onClick={() => openModal({ kind: 'createRoom' })}>
-          <Icon name="plus" size={15} /> Raum
-        </button>
-        <button className="chip" onClick={() => openModal({ kind: 'startChat' })}>
-          <Icon name="messagePlus" size={15} /> Chat
-        </button>
-        <button className="chip" onClick={() => openModal({ kind: 'browseRooms' })}>
-          <Icon name="compass" size={15} /> Entdecken
-        </button>
+      <div className="sidebar-search-row">
+        <div className="sidebar-search">
+          <Icon name="search" size={16} />
+          <input
+            type="search"
+            placeholder="Räume filtern"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            aria-label="Räume filtern"
+          />
+        </div>
+        <NewMenu />
       </div>
       <nav className="room-list">
         {sections.invites.length > 0 && (
@@ -170,6 +161,46 @@ export function Sidebar() {
       </nav>
       {toggleSidebar}
     </aside>
+  );
+}
+
+/** „+“ neben der Suche: Raum erstellen, Chat starten, Räume entdecken */
+function NewMenu() {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const pick = (kind: 'createRoom' | 'startChat' | 'browseRooms') => {
+    setAnchor(null);
+    openModal({ kind });
+  };
+  return (
+    <>
+      <button
+        ref={btn}
+        className={`icon-btn new-btn${anchor ? ' active' : ''}`}
+        title="Neu"
+        aria-label="Neu: Raum, Chat oder Räume entdecken"
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        onClick={(e) => setAnchor(anchor ? null : e.currentTarget.getBoundingClientRect())}
+      >
+        <Icon name="plus" />
+      </button>
+      {anchor && (
+        <Popover anchor={anchor} ignore={btn.current} onClose={() => setAnchor(null)} className="new-menu" focus>
+          <div role="menu" aria-label="Neu">
+            <button className="menu-item" role="menuitem" onClick={() => pick('createRoom')}>
+              <Icon name="plus" size={16} /> Raum erstellen
+            </button>
+            <button className="menu-item" role="menuitem" onClick={() => pick('startChat')}>
+              <Icon name="messagePlus" size={16} /> Chat starten
+            </button>
+            <button className="menu-item" role="menuitem" onClick={() => pick('browseRooms')}>
+              <Icon name="compass" size={16} /> Räume entdecken
+            </button>
+          </div>
+        </Popover>
+      )}
+    </>
   );
 }
 
@@ -207,7 +238,7 @@ function usePreview(roomId: string, me: string): { text: string; sender?: string
     if (!tl) return null;
     for (let i = tl.events.length - 1; i >= 0; i--) {
       const ev = tl.events[i];
-      if (ev.type !== 'm.room.message' && ev.type !== 'm.room.encrypted' && ev.type !== 'm.sticker') continue;
+      if (ev.type !== 'm.room.message' && ev.type !== 'm.room.encrypted' && ev.type !== 'm.sticker' && !isPollStart(ev)) continue;
       const receipt = s.rooms[roomId]?.receipts[me];
       let unseen = ev.sender !== me && !ev.local;
       if (unseen && receipt) {

@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { plainText, replyTarget } from '../lib/actions';
 import { loadOlder, markRead } from '../lib/client';
 import { formatDay, sameDay } from '../lib/format';
+import { POLL_START_TYPES } from '../lib/polls';
 import { mentionsUser } from '../lib/pushrules';
 import { type RoomData, can, joinedIds, memberName, receiptsActive, roomName, roomTopic, roomAvatar } from '../lib/room';
 import * as T from '../lib/timeline';
@@ -12,7 +13,7 @@ import { Icon } from './Icon';
 import { MessageItem, RECEIPT_AVATARS, type ReplyInfo, SystemLine, systemText } from './Message';
 
 const GROUP_MS = 5 * 60 * 1000;
-const MESSAGE_TYPES = new Set(['m.room.message', 'm.sticker', 'm.room.encrypted']);
+const MESSAGE_TYPES = new Set(['m.room.message', 'm.sticker', 'm.room.encrypted', ...POLL_START_TYPES]);
 
 type Item =
   | { kind: 'date'; key: string; ts: number }

@@ -13,6 +13,7 @@ import { MEGOLM_ALGORITHM, encryptEvent } from './crypto';
 import { ApiError, api, mx, newTxnId, type CreateRoomRequest } from './http';
 import { escapeHtml, needsFormattedBody, renderMarkdown, renderPlain } from './markdown';
 import { imageSize } from './media';
+import { POLL_END, POLL_RESPONSE, POLL_START, pollEndContent, pollResponseContent, pollStartContent, pollSummary } from './polls';
 import {
   AUTO_JOIN_FLAG,
   RECEIPTS_STATE,
@@ -208,6 +209,42 @@ export async function toggleReaction(roomId: string, eventId: string, key: strin
     updateTimeline(roomId, (t) => T.dropRelation(t, echo.event_id));
     errorToast(err, 'Reaktion nicht gesendet');
   }
+}
+
+/* ── Umfragen ───────────────────────────────────────────────────────────── */
+
+export async function sendPoll(roomId: string, question: string, answers: string[], opts: { multiple?: boolean; undisclosed?: boolean }) {
+  await sendWithEcho(roomId, POLL_START, pollStartContent(question, answers, opts));
+}
+
+/** Eigene Relation (Stimme, Ende) sofort anzeigen und senden; in verschlüsselten Räumen verschlüsselt. */
+async function sendPollRelation(roomId: string, type: string, content: Json, failText: string) {
+  const txnId = newTxnId();
+  const echo: MatrixEvent = {
+    event_id: `~${txnId}`,
+    type,
+    sender: myUserId(),
+    origin_server_ts: Date.now(),
+    content,
+    unsigned: { transaction_id: txnId },
+  };
+  updateTimeline(roomId, (t) => T.addOptimisticRelation(t, echo));
+  try {
+    const { event_id } = await sendEvent(roomId, type, content, txnId);
+    updateTimeline(roomId, (t) => (t.relations.index[echo.event_id] ? T.addOptimisticRelation(T.dropRelation(t, echo.event_id), { ...echo, event_id }) : t));
+  } catch (err) {
+    updateTimeline(roomId, (t) => T.dropRelation(t, echo.event_id));
+    errorToast(err, failText);
+  }
+}
+
+/** Abstimmen; eine leere Auswahl nimmt die Stimme zurück. */
+export function votePoll(roomId: string, pollId: string, answerIds: string[]) {
+  return sendPollRelation(roomId, POLL_RESPONSE, pollResponseContent(pollId, answerIds), 'Stimme nicht gesendet');
+}
+
+export function endPoll(roomId: string, pollId: string, question: string) {
+  return sendPollRelation(roomId, POLL_END, pollEndContent(pollId, question), 'Umfrage nicht beendet');
 }
 
 /* ── Löschen ────────────────────────────────────────────────────────────── */
@@ -584,6 +621,8 @@ export function plainText(content: Json): string {
     case 'm.file':
       return `Datei: ${String(content.filename ?? content.body ?? '')}`;
     default: {
+      const poll = content.msgtype === undefined ? pollSummary(content) : null;
+      if (poll) return poll;
       // Antwort-Fallback anderer Clients ("> <@user> …") entfernen
       const body = String(content.body ?? '');
       return body.startsWith('> <') ? body.replace(/^(>.*\n)+\n?/, '') : body;

@@ -55,7 +55,7 @@ describe('Demo-Server: Sync', () => {
     expect(Object.keys(res.rooms.join)).toEqual(expect.arrayContaining([ROOMS.team, ROOMS.empfang, ROOMS.dmAnna, ROOMS.notes]));
     expect(Object.keys(res.rooms.invite)).toEqual([ROOMS.qz]);
     expect(res.rooms.join[ROOMS.fortbildung]).toBeUndefined();
-    expect(unread(res.rooms.join[ROOMS.team])).toEqual({ notification_count: 2, highlight_count: 1 });
+    expect(unread(res.rooms.join[ROOMS.team])).toEqual({ notification_count: 3, highlight_count: 1 });
     expect(unread(res.rooms.join[ROOMS.empfang]).notification_count).toBe(3);
     expect(unread(res.rooms.join[ROOMS.labor]).notification_count).toBe(0);
     expect(res.account_data.events.find((e) => e.type === 'm.direct')).toBeTruthy();

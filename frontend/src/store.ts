@@ -81,7 +81,8 @@ export type Modal =
   | { kind: 'confirm'; options: ConfirmOptions }
   | { kind: 'lightbox'; src: MediaSource; name: string; mimetype?: string }
   | { kind: 'recoveryKey'; mode: 'setup' | 'restore' }
-  | { kind: 'quickSwitch' };
+  | { kind: 'quickSwitch' }
+  | { kind: 'createPoll'; roomId: string };
 
 export interface Toast {
   id: number;

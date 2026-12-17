@@ -3,6 +3,7 @@
  * einem Sprachkanal, einer offenen Einladung und Verlauf der letzten Tage. Alle Personen sind erfunden.
  */
 import type { Json, Role } from '../lib/types';
+import { POLL_RESPONSE, POLL_START, pollResponseContent, pollStartContent } from '../lib/polls';
 import { protocolPdf, SEED_FILES, vacationCsv } from './media';
 import {
   CALL_MEMBER,
@@ -221,6 +222,17 @@ export function seed(s: DemoServer) {
   s.edit(team, P.lea.id, t5, 'Danke Sophie! Ich tausche am Dienstag mit Tim, ist schon abgesprochen.', at(1, 17, 22));
   read(team, [P.max], t5, 30);
   read(team, [P.jonas], t5, 75);
+  // Umfrage: Max hat noch nicht abgestimmt und sieht das Ergebnis nach seiner Stimme
+  const poll = s.sendMessage(
+    team,
+    P.lea.id,
+    pollStartContent('Weihnachtsfeier: Welcher Termin passt euch?', ['Freitag, 18. Dezember', 'Samstag, 19. Dezember', 'Freitag, 8. Januar']),
+    { type: POLL_START, ts: ago(95) },
+  );
+  ([[P.anna, 'a1'], [P.sophie, 'a1'], [P.tim, 'a3'], [P.jonas, 'a1'], [P.mehmet, 'a2']] as const).forEach(([p, answer], i) =>
+    s.sendMessage(team, p.id, pollResponseContent(poll.event_id, [answer]), { type: POLL_RESPONSE, ts: ago(90 - i * 6) }),
+  );
+  read(team, [P.anna, P.sophie, P.tim, P.jonas, P.mehmet], poll, 2);
   const t6 = say(team, P.anna, ago(52), '@Max Mustermann kannst du bitte die Bestellung beim Praxisbedarf noch einmal prüfen? Laut Bestätigung fehlen die Handschuhe in Größe M.', { mentions: [P.max] });
   read(team, [P.tim], t6, 6);
   const t7 = say(team, P.mehmet, ago(34), 'Kurzer Hinweis: Heute Abend spiele ich Updates auf dem Praxisserver ein. Bitte vor Feierabend alle Programme schließen und die Rechner **nicht** ausschalten.');

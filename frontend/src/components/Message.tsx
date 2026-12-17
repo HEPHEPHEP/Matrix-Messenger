@@ -10,6 +10,7 @@ import {
 } from '../lib/actions';
 import { formatFull, formatShort, formatTime, sameDay } from '../lib/format';
 import { renderMarkdown, renderPlain } from '../lib/markdown';
+import { POLL_START_TYPES } from '../lib/polls';
 import { mediaSourceOf, thumbnailSourceOf } from '../lib/attachments';
 import { downloadMedia, useMedia } from '../lib/media';
 import { RECEIPTS_STATE, type RoomData, localpart, memberAvatar, memberName } from '../lib/room';
@@ -21,6 +22,7 @@ import { confirmAction, errorToast, getState, openModal, setState, toast, useSto
 import { Avatar, displayUserId, Popover, Spinner, useHue } from './common';
 import { EmojiPickerPopover } from './EmojiPicker';
 import { Icon } from './Icon';
+import { PollBody } from './Poll';
 
 export interface ReplyInfo {
   eventId: string;
@@ -233,8 +235,9 @@ function UndecryptableBody({ ev }: { ev: LocalEvent }) {
   );
 }
 
-function Body({ ev, content, senderName }: { ev: LocalEvent; content: Json; senderName: string }) {
+function Body({ ev, content, senderName, room }: { ev: LocalEvent; content: Json; senderName: string; room: RoomData }) {
   if (ev.type === 'm.room.encrypted') return <UndecryptableBody ev={ev} />;
+  if (POLL_START_TYPES.has(ev.type)) return <PollBody ev={ev} content={content} room={room} />;
   if (ev.type === 'm.sticker') return <ImageBody ev={ev} content={{ ...content, msgtype: 'm.image' }} />;
   switch (content.msgtype) {
     case 'm.image':
@@ -366,7 +369,7 @@ export const MessageItem = memo(function MessageItem(props: MessageProps) {
             <span className="msg-reply-text">{reply.text}</span>
           </button>
         )}
-        <Body ev={ev} content={content} senderName={senderName} />
+        <Body ev={ev} content={content} senderName={senderName} room={room} />
         {edited && (
           <span className="msg-edited" title={editedTs ? `Bearbeitet: ${formatFull(editedTs)}` : undefined}>
             (bearbeitet)

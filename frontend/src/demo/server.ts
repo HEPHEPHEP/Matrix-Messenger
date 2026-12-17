@@ -6,6 +6,7 @@
  * Dateien und Verwaltung. Alles läuft im Browser; der Zustand liegt im localStorage, Dateien in IndexedDB.
  */
 import { escapeHtml, needsFormattedBody, renderMarkdown, renderPlain } from '../lib/markdown';
+import { POLL_START_TYPES } from '../lib/polls';
 import { mentionsUser } from '../lib/pushrules';
 import type { CustomEmoji, Json, MatrixEvent, Role } from '../lib/types';
 import { type KeyData, KeyError, KeyStore, emptyKeyData } from './keys';
@@ -22,7 +23,7 @@ export const VERSION = 3;
 export const MEGOLM = 'm.megolm.v1.aes-sha2';
 
 const MAX_EVENTS = 400;
-const COUNTED = new Set(['m.room.message', 'm.room.encrypted', 'm.sticker']);
+const COUNTED = new Set(['m.room.message', 'm.room.encrypted', 'm.sticker', ...POLL_START_TYPES]);
 const ROLES: Role[] = ['user', 'moderator', 'admin'];
 
 /* ── Datenmodell ────────────────────────────────────────────────────────── */

@@ -10,6 +10,7 @@ import {
   StartChatModal,
 } from './modals/RoomModals';
 import { RecoveryKeyModal } from './modals/SecurityModals';
+import { CreatePollModal } from './Poll';
 import { ProfileModal, SettingsModal } from './modals/UserModals';
 
 export function Modals() {
@@ -42,5 +43,7 @@ export function Modals() {
       return <RecoveryKeyModal mode={modal.mode} />;
     case 'quickSwitch':
       return <QuickSwitch />;
+    case 'createPoll':
+      return <CreatePollModal roomId={modal.roomId} />;
   }
 }

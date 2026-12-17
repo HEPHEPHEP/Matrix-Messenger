@@ -2,6 +2,7 @@
  * Simulation für die Demo: Die erfundenen Kolleginnen und Kollegen lesen Nachrichten, tippen, antworten,
  * reagieren, wechseln ihren Status, treten Räumen und dem Sprachkanal bei – alles nur im Browser.
  */
+import { isPollStart, parsePoll, POLL_RESPONSE } from '../lib/polls';
 import type { Json } from '../lib/types';
 import { PEOPLE, type Person, ROOMS } from './seed';
 import {
@@ -255,11 +256,11 @@ class Simulation {
   }
 
   /** Senden; in verschlüsselten Räumen vorher mit dem Gerät der Person verschlüsseln. */
-  private async post(room: RoomRec, userId: string, content: Json): Promise<StoredEvent | null> {
-    if (!this.s.isEncrypted(room)) return this.s.sendMessage(room, userId, content);
+  private async post(room: RoomRec, userId: string, content: Json, type = 'm.room.message'): Promise<StoredEvent | null> {
+    if (!this.s.isEncrypted(room)) return this.s.sendMessage(room, userId, content, { type });
     try {
       if (!this.crypto?.has(userId)) throw new Error('kein Gerät');
-      const encrypted = await this.crypto.encrypt(room, userId, 'm.room.message', content);
+      const encrypted = await this.crypto.encrypt(room, userId, type, content);
       if (!this.valid(room, userId)) return null;
       return this.s.sendMessage(room, userId, encrypted, { type: 'm.room.encrypted' });
     } catch (err) {
@@ -297,13 +298,43 @@ class Simulation {
     } else if (ev.type === CALL_MEMBER && ev.state_key === ME && typeof ev.content.session_id === 'string') {
       this.joinMeInCall(room);
       this.screenshare(room, ev.content.session_id, ev.content.screenshare === true);
+    } else if (isPollStart(ev)) {
+      this.pollVotes(room, ev);
     } else if (ev.type === 'm.room.message' && !isEditEvent(ev)) {
       this.answer(room, ev);
     } else if (ev.type === 'm.room.encrypted' && !isEditEvent(ev)) {
       // Lesen können die anderen nur mit dem Raumschlüssel, den Max' Gerät an ihre Geräte verteilt hat
       const crypto = this.crypto;
       if (!crypto) this.othersRead(room, ev);
-      else void crypto.decrypt(room, ev).then((clear) => (clear ? this.answer(room, clear) : this.othersRead(room, ev)));
+      else
+        void crypto.decrypt(room, ev).then((clear) => {
+          if (!clear) this.othersRead(room, ev);
+          else if (isPollStart(clear)) this.pollVotes(room, clear);
+          else if (clear.type === 'm.room.message') this.answer(room, clear);
+        });
+    }
+  }
+
+  /** Umfrage von Max: die anderen stimmen nach und nach ab (mit der Stimme, die sie schon sehen, etwas wahrscheinlicher). */
+  private pollVotes(room: RoomRec, ev: StoredEvent) {
+    const poll = parsePoll(ev.content);
+    if (!poll) return;
+    this.othersRead(room, ev);
+    const voters = this.others(room).filter((id) => this.active(id) && chance(0.85));
+    const favourite = pick(poll.answers)!.id;
+    for (const userId of voters) {
+      this.after(rnd(3_000, 45_000), () => {
+        if (!this.valid(room, userId)) return;
+        let answers: string[];
+        if (poll.maxSelections > 1) {
+          answers = poll.answers.filter(() => chance(0.4)).map((a) => a.id).slice(0, poll.maxSelections);
+          if (!answers.length) answers = [favourite];
+        } else {
+          answers = [chance(0.5) ? favourite : pick(poll.answers)!.id];
+        }
+        this.readUpTo(room, userId, ev);
+        void this.post(room, userId, { 'm.relates_to': { rel_type: 'm.reference', event_id: ev.event_id }, [POLL_RESPONSE]: { answers } }, POLL_RESPONSE);
+      });
     }
   }
 

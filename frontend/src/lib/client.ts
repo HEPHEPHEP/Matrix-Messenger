@@ -28,6 +28,7 @@ import {
   receiptsActive,
   roomName,
 } from './room';
+import { isPollStart, parsePoll, POLL_START_TYPES } from './polls';
 import { mentionsUser, mutedRooms } from './pushrules';
 import { acquireTabLock, onTabLockLost, releaseTabLock } from './tablock';
 import * as T from './timeline';
@@ -472,10 +473,10 @@ export function onSync(fn: SyncListener) {
 
 /* ── Verarbeitung einer Sync-Antwort ────────────────────────────────────── */
 
-const ACTIVITY_TYPES = new Set(['m.room.message', 'm.room.encrypted', 'm.sticker', 'm.room.create']);
+const ACTIVITY_TYPES = new Set(['m.room.message', 'm.room.encrypted', 'm.sticker', 'm.room.create', ...POLL_START_TYPES]);
 /** Nachrichten zählen als Aktivität, außerdem der eigene Beitritt (neue Räume erscheinen oben). */
 const isActivity = (ev: MatrixEvent, me: string) =>
-  (ACTIVITY_TYPES.has(ev.type) && !T.isEdit(ev)) ||
+  (ACTIVITY_TYPES.has(ev.type) && !T.isEdit(ev) && !T.isHiddenEncrypted(ev)) ||
   (ev.type === 'm.room.member' &&
     ev.state_key === me &&
     ev.content.membership === 'join' &&
@@ -595,7 +596,7 @@ export function processSync(res: SyncResponse, initial: boolean) {
     }
     if (!initial) {
       for (const ev of tlEvents) {
-        if (ev.sender !== me && (ev.type === 'm.room.message' || ev.type === 'm.room.encrypted') && !T.isEdit(ev)) {
+        if (ev.sender !== me && (ev.type === 'm.room.message' || ev.type === 'm.room.encrypted' || isPollStart(ev)) && !T.isEdit(ev) && !T.isHiddenEncrypted(ev)) {
           incoming.push({ roomId, ev });
         }
       }
@@ -701,6 +702,8 @@ export async function addDirectRoom(userId: string, roomId: string) {
 function messagePreview(ev: MatrixEvent): string {
   if (ev.type === 'm.room.encrypted') return 'Verschlüsselte Nachricht';
   const c = ev.content;
+  const poll = isPollStart(ev) ? parsePoll(c) : null;
+  if (poll) return `hat eine Umfrage gestartet: ${poll.question}`;
   switch (c.msgtype) {
     case 'm.image':
       return 'hat ein Bild gesendet';

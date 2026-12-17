@@ -5,6 +5,7 @@
  * angewendet – auch für Nachrichten, die erst später nachgeladen werden. Früher gingen
  * Bearbeitungen nach dem Neuladen verloren und fremde Änderungen kamen nie live an.
  */
+import { isPollRelation } from './polls';
 import type { Json, LocalEvent, MatrixEvent } from './types';
 
 export interface ReactionGroup {
@@ -15,7 +16,7 @@ export interface ReactionGroup {
 }
 
 interface RelationRef {
-  kind: 'edit' | 'reaction';
+  kind: 'edit' | 'reaction' | 'poll';
   target: string;
   sender: string;
   key?: string;
@@ -25,6 +26,8 @@ interface RelationRef {
 export interface Relations {
   edits: Record<string, MatrixEvent[]>;
   reactions: Record<string, Record<string, Record<string, string>>>; // Ziel → Schlüssel → Absender → Event-ID
+  /** Umfrage → Stimmen und Ende (Event-ID → Event) */
+  polls: Record<string, Record<string, MatrixEvent>>;
   index: Record<string, RelationRef>;
 }
 
@@ -40,7 +43,7 @@ export const emptyTimeline = (): Timeline => ({
   events: [],
   start: null,
   atStart: false,
-  relations: { edits: {}, reactions: {}, index: {} },
+  relations: { edits: {}, reactions: {}, polls: {}, index: {} },
 });
 
 export function relationOf(ev: MatrixEvent): { relType?: string; target?: string; key?: string } {
@@ -56,9 +59,11 @@ export function relationOf(ev: MatrixEvent): { relType?: string; target?: string
 export const isEdit = (ev: MatrixEvent) => relationOf(ev).relType === 'm.replace' && !!relationOf(ev).target;
 export const isReaction = (ev: MatrixEvent) =>
   ev.type === 'm.reaction' && relationOf(ev).relType === 'm.annotation' && !!relationOf(ev).key;
-/** Reaktion, die (noch) verschlüsselt ist: wird nicht als Nachricht angezeigt. */
+/** Beziehung, die nicht als eigene Nachricht erscheint: Bearbeitung, Reaktion, Stimme oder Ende einer Umfrage. */
+const isRelationEvent = (ev: MatrixEvent) => isEdit(ev) || isReaction(ev) || isPollRelation(ev);
+/** Reaktion oder Umfrage-Stimme, die (noch) verschlüsselt ist: wird nicht als Nachricht angezeigt. */
 export const isHiddenEncrypted = (ev: MatrixEvent) =>
-  ev.type === 'm.room.encrypted' && relationOf(ev).relType === 'm.annotation';
+  ev.type === 'm.room.encrypted' && ['m.annotation', 'm.reference'].includes(relationOf(ev).relType ?? '');
 export const redactsOf = (ev: MatrixEvent): string | undefined =>
   ev.redacts ?? (typeof ev.content?.redacts === 'string' ? ev.content.redacts : undefined);
 export const isRedacted = (ev: MatrixEvent) => !!ev.unsigned?.redacted_because;
@@ -80,6 +85,13 @@ function addRelation(rel: Relations, ev: MatrixEvent): Relations {
     index[ev.event_id] = { kind: 'edit', target, sender: ev.sender, ts: ev.origin_server_ts };
     return { ...rel, edits: { ...rel.edits, [target]: edits }, index };
   }
+  if (isPollRelation(ev)) {
+    const byId = { ...(rel.polls[target] ?? {}) };
+    if (txn) delete byId[`~${txn}`];
+    byId[ev.event_id] = ev;
+    index[ev.event_id] = { kind: 'poll', target, sender: ev.sender, ts: ev.origin_server_ts };
+    return { ...rel, polls: { ...rel.polls, [target]: byId }, index };
+  }
   if (ev.type === 'm.reaction' && relType === 'm.annotation' && key) {
     const byKey = rel.reactions[target] ?? {};
     const bySender = { ...(byKey[key] ?? {}), [ev.sender]: ev.event_id };
@@ -97,6 +109,11 @@ function removeRelation(rel: Relations, eventId: string): Relations {
   if (ref.kind === 'edit') {
     const edits = (rel.edits[ref.target] ?? []).filter((e) => e.event_id !== eventId);
     return { ...rel, index, edits: { ...rel.edits, [ref.target]: edits } };
+  }
+  if (ref.kind === 'poll') {
+    const byId = { ...(rel.polls[ref.target] ?? {}) };
+    delete byId[eventId];
+    return { ...rel, index, polls: { ...rel.polls, [ref.target]: byId } };
   }
   const byKey = { ...(rel.reactions[ref.target] ?? {}) };
   const bySender = { ...(byKey[ref.key!] ?? {}) };
@@ -167,7 +184,7 @@ export function appendLive(tl: Timeline, incoming: MatrixEvent[], limited: boole
       pending = pending.map((p) => (p.event_id === target && !isRedacted(p) ? redactEvent(p, ev) : p));
       continue;
     }
-    if (isEdit(ev) || isReaction(ev)) {
+    if (isRelationEvent(ev)) {
       relations = addRelation(relations, ev);
       continue;
     }
@@ -189,7 +206,7 @@ export function prependHistory(tl: Timeline, chunk: MatrixEvent[], end: string |
     if (known.has(ev.event_id)) continue;
     known.add(ev.event_id);
     if (ev.type === 'm.room.redaction') redactions.push(ev);
-    else if (isEdit(ev) || isReaction(ev)) relations = addRelation(relations, ev);
+    else if (isRelationEvent(ev)) relations = addRelation(relations, ev);
     else if (isHiddenEncrypted(ev)) continue;
     else {
       older.push(ev);
@@ -212,7 +229,7 @@ export function prependHistory(tl: Timeline, chunk: MatrixEvent[], end: string |
  * oder – war es eine Bearbeitung oder Reaktion – die Beziehung entsprechend eingetragen.
  */
 export function applyDecrypted(tl: Timeline, ev: MatrixEvent): Timeline {
-  if (isEdit(ev) || isReaction(ev)) {
+  if (isRelationEvent(ev)) {
     const events = tl.events.filter((e) => e.event_id !== ev.event_id);
     let relations = tl.relations;
     if (relations.index[ev.event_id]) relations = removeRelation(relations, ev.event_id);

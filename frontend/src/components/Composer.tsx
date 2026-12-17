@@ -4,7 +4,7 @@ import { prepareRoomKey } from '../lib/crypto';
 import { EMOJI_CATEGORIES } from '../lib/emoji-data';
 import { canSendMessage, isEncrypted, memberName, members } from '../lib/room';
 import * as T from '../lib/timeline';
-import { getState, setDraft, setState, useStore } from '../store';
+import { getState, openModal, setDraft, setState, useStore } from '../store';
 import { Avatar } from './common';
 import { EmojiPickerPopover, rememberEmoji } from './EmojiPicker';
 import { Icon } from './Icon';
@@ -332,6 +332,9 @@ export function Composer({ roomId, files, setFiles }: { roomId: string; files: F
         </button>
         <button className="icon-btn" onClick={() => fileInput.current?.click()} title="Datei anhängen" aria-label="Datei anhängen" disabled={!!editId}>
           <Icon name="paperclip" />
+        </button>
+        <button className="icon-btn" onClick={() => openModal({ kind: 'createPoll', roomId })} title="Umfrage erstellen" aria-label="Umfrage erstellen" disabled={!!editId}>
+          <Icon name="poll" />
         </button>
         <input
           ref={fileInput}
